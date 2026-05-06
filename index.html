@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cotizador SLE 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#051f40;--blue:#2577b3;
+  --gray50:#f8f9fb;--gray100:#f0f2f5;--gray200:#e2e6ed;
+  --gray500:#7a8694;--gray700:#3d4a59;--gray900:#111827;
+  --green:#0a6e3f;--green-bg:#e8f7ef;
+  --orange:#c45c00;--orange-bg:#fff3e0;
+  --red:#a93226;--red-bg:#fdf2f2;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.08);
+  --shadow-md:0 4px 16px rgba(5,31,64,.1);
+  --r:10px;--r-sm:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--gray50);color:var(--gray900);min-height:100vh}
+.layout{display:grid;grid-template-columns:390px 1fr;min-height:100vh}
+.sidebar{background:var(--navy);padding:22px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.main{padding:24px;overflow-y:auto}
+
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1)}
+.brand-logo{width:36px;height:36px;background:var(--blue);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.brand-name{font-size:13px;font-weight:600;color:#fff;line-height:1.3}
+.brand-sub{font-size:10px;color:rgba(255,255,255,.4);margin-top:1px}
+
+.stitle{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:rgba(255,255,255,.32);margin-bottom:6px;margin-top:12px}
+.stitle:first-of-type{margin-top:0}
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.fg label{font-size:11px;font-weight:600;color:rgba(255,255,255,.5)}
+input[type=text],input[type=number],select{
+  width:100%;padding:7px 10px;border:1px solid rgba(255,255,255,.1);border-radius:var(--r-sm);
+  background:rgba(255,255,255,.07);color:#fff;font-size:13px;font-family:'DM Sans',sans-serif;
+}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{opacity:.4}
+input::placeholder{color:rgba(255,255,255,.22)}
+input:focus,select:focus{outline:none;border-color:var(--blue);background:rgba(255,255,255,.1)}
+select option{background:#051f40;color:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.iw{position:relative}
+.sug{position:absolute;z-index:300;background:#0d2e57;border:1px solid rgba(255,255,255,.15);
+  border-radius:var(--r-sm);width:100%;max-height:180px;overflow-y:auto;
+  box-shadow:0 8px 24px rgba(5,31,64,.3);top:calc(100% + 3px)}
+.si{padding:7px 11px;font-size:12px;cursor:pointer;color:rgba(255,255,255,.88);border-bottom:1px solid rgba(255,255,255,.05)}
+.si:hover{background:rgba(255,255,255,.08)}
+.si-sub{font-size:10px;color:rgba(255,255,255,.38);margin-top:1px}
+
+.margen-box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:var(--r-sm);padding:10px 11px;margin-bottom:10px}
+.margen-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.margen-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.38)}
+.margen-val{font-size:21px;font-weight:700;color:#fff;font-family:'DM Mono',monospace}
+.margen-row{display:flex;align-items:center;gap:8px}
+.margen-edge{font-size:11px;color:rgba(255,255,255,.28)}
+input[type=range]{flex:1;accent-color:var(--blue);cursor:pointer;height:4px}
+.ticks{display:flex;justify-content:space-between;margin-top:3px}
+.ticks span{font-size:10px;color:rgba(255,255,255,.2)}
+
+.toggle{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 11px;
+  background:rgba(255,255,255,.06);border-radius:var(--r-sm);border:1px solid rgba(255,255,255,.1)}
+.toggle label{font-size:12px;color:rgba(255,255,255,.6);cursor:pointer;flex:1;line-height:1.4}
+.toggle input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);cursor:pointer;flex-shrink:0}
+
+.btn-calc{width:100%;padding:11px;background:var(--blue);color:#fff;border:none;
+  border-radius:var(--r);font-size:14px;font-weight:700;cursor:pointer;
+  font-family:'DM Sans',sans-serif;margin-top:auto;transition:background .15s}
+.btn-calc:hover{background:#1e66a0}
+.btn-calc:disabled{opacity:.5;cursor:not-allowed}
+
+.placeholder{height:80vh;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;color:var(--gray500);text-align:center}
+.steps{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.step{font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid var(--gray200);color:var(--gray500);font-weight:500}
+.step.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.step.ok{background:#e8f0fb;color:var(--navy);border-color:var(--navy)}
+.step.warn{background:var(--orange-bg);color:var(--orange);border-color:var(--orange)}
+.msg-box{font-size:13px;color:var(--gray500);text-align:center;padding:14px;background:#fff;border-radius:var(--r);box-shadow:var(--shadow-sm)}
+.err-box{font-size:13px;color:var(--red);padding:14px;background:var(--red-bg);border-radius:var(--r);border:1px solid #f5c6c2;line-height:1.6}
+.warn-box{font-size:12px;color:var(--orange);padding:8px 12px;background:var(--orange-bg);border-radius:var(--r-sm);border:1px solid #f5cba7;margin-bottom:11px;line-height:1.5}
+
+.ruta-hdr{background:var(--navy);border-radius:var(--r);padding:15px 17px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;box-shadow:var(--shadow-md)}
+.ruta-title{color:#fff;font-size:14px;font-weight:700;flex:1;min-width:180px;line-height:1.4}
+.ruta-sub{font-size:11px;font-weight:400;color:rgba(255,255,255,.42);margin-top:2px}
+.rdato{text-align:center;min-width:58px;padding:0 7px;border-left:1px solid rgba(255,255,255,.1)}
+.rdl{font-size:10px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.rdv{font-size:14px;font-weight:700;color:#fff;font-family:'DM Mono',monospace}
+
+.diesel-bar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gray700);margin-bottom:11px;padding:8px 13px;background:#fff;border-radius:var(--r-sm);border:1px solid var(--gray200);box-shadow:var(--shadow-sm)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0}
+.chip{display:inline-block;font-size:10px;padding:2px 7px;border-radius:20px;font-weight:700;margin-left:3px}
+.cg{background:var(--green-bg);color:var(--green)}
+.cb{background:#e8f0fb;color:var(--navy)}
+.co{background:var(--orange-bg);color:var(--orange)}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:11px}
+.card{background:#fff;border-radius:var(--r);padding:11px;border:1px solid var(--gray200);box-shadow:var(--shadow-sm)}
+.card.hl{border-color:var(--blue);background:linear-gradient(135deg,#f0f7ff,#fff)}
+.cl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--gray500);margin-bottom:3px}
+.cv{font-size:16px;font-weight:700;color:var(--gray900);font-family:'DM Mono',monospace}
+.cv.blue{color:var(--navy)}
+.cs{font-size:11px;color:var(--gray500);margin-top:2px}
+
+.dtitle{font-size:11px;font-weight:700;color:var(--gray500);text-transform:uppercase;letter-spacing:.06em;margin:15px 0 6px}
+.bd{background:#fff;border:1px solid var(--gray200);border-radius:var(--r);overflow:hidden;margin-bottom:11px;box-shadow:var(--shadow-sm)}
+.br{display:flex;justify-content:space-between;align-items:flex-start;padding:7px 12px;font-size:12px;border-bottom:1px solid var(--gray100)}
+.br:last-child{border-bottom:none}
+.bl{color:var(--gray700);flex:1;line-height:1.5}
+.bv{font-weight:700;color:var(--gray900);white-space:nowrap;margin-left:11px;font-family:'DM Mono',monospace;font-size:13px}
+.bg-s{background:var(--gray50)}
+.bg-t{background:var(--navy)}.bg-t .bl,.bg-t .bv{color:#fff}
+.bg-t2{background:var(--blue)}.bg-t2 .bl,.bg-t2 .bv{color:#fff}
+.sub-item{font-size:10px;color:var(--gray500);margin-top:2px}
+.nota{font-size:11px;color:var(--gray500);line-height:1.7;margin-top:4px;padding:10px 12px;background:var(--gray50);border-radius:var(--r-sm);border:1px solid var(--gray200)}
+
+@media(max-width:820px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{position:relative;height:auto}
+  .main{padding:16px}
+}
+
+/* ── Botón PDF ── */
+.btn-pdf{
+  display:none;width:100%;padding:9px;margin-bottom:11px;
+  background:#fff;color:var(--navy);
+  border:1.5px solid var(--navy);border-radius:var(--r);
+  font-size:13px;font-weight:700;cursor:pointer;
+  font-family:'DM Sans',sans-serif;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:background .15s,color .15s;
+}
+.btn-pdf:hover{background:var(--navy);color:#fff}
+.btn-pdf.hidden{display:none!important}
+
+/* ── Estilos de impresión ── */
+@media print{
+  @page{margin:15mm 12mm;size:A4}
+  body{background:#fff!important;font-family:'DM Sans',Arial,sans-serif}
+  .layout{display:block!important}
+  .sidebar{display:none!important}
+  .main{padding:0!important}
+  .btn-pdf{display:none!important}
+  .warn-box{display:none!important}
+  .steps{display:none!important}
+
+  /* Encabezado de impresión */
+  .print-header{
+    display:flex!important;
+    align-items:center;justify-content:space-between;
+    padding-bottom:12px;margin-bottom:16px;
+    border-bottom:2px solid #051f40;
+  }
+  .print-logo{
+    display:flex!important;align-items:center;gap:10px;
+  }
+  .print-logo-box{
+    width:38px;height:38px;background:#051f40;border-radius:7px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:700;color:#fff;
+  }
+  .print-logo-text{font-size:14px;font-weight:700;color:#051f40}
+  .print-logo-sub{font-size:10px;color:#7a8694}
+  .print-meta{text-align:right;font-size:10px;color:#7a8694}
+  .print-folio{font-size:13px;font-weight:700;color:#051f40}
+
+  /* Cards en impresión: 3 por fila */
+  .cards{grid-template-columns:repeat(3,1fr)!important;gap:6px!important;margin-bottom:8px!important}
+  .card{padding:8px 10px!important;box-shadow:none!important;border:1px solid #e2e6ed!important;border-radius:6px!important}
+  .card.hl{background:#f0f7ff!important}
+  .cv{font-size:14px!important}
+  .cl{font-size:9px!important}
+  .cs{font-size:10px!important}
+
+  /* Tablas de desglose */
+  .bd{box-shadow:none!important;border:1px solid #e2e6ed!important;page-break-inside:avoid}
+  .br{padding:5px 10px!important;font-size:11px!important}
+  .dtitle{font-size:10px!important;margin:10px 0 4px!important}
+  .ruta-hdr{padding:10px 14px!important;margin-bottom:10px!important;box-shadow:none!important;page-break-inside:avoid}
+  .ruta-title{font-size:13px!important}
+  .rdv{font-size:13px!important}
+  .rdl{font-size:9px!important}
+  .diesel-bar{padding:6px 10px!important;margin-bottom:8px!important;box-shadow:none!important}
+  .nota{font-size:10px!important;padding:7px 10px!important}
+
+  /* Ocultar placeholder si no hay cotización */
+  .placeholder{display:none!important}
+}
+
+/* En pantalla ocultar el header de impresión */
+.print-header{display:none}
+
+/* ── Historial ── */
+.hist-section{margin-top:14px;border-top:1px solid rgba(255,255,255,.1);padding-top:12px}
+.hist-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:rgba(255,255,255,.32);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.hist-clear{font-size:10px;color:rgba(255,255,255,.3);cursor:pointer;text-decoration:underline;font-weight:400;text-transform:none;letter-spacing:0}
+.hist-clear:hover{color:rgba(255,255,255,.6)}
+.hist-empty{font-size:11px;color:rgba(255,255,255,.25);text-align:center;padding:12px 0;font-style:italic}
+.hist-list{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto}
+.hist-item{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:var(--r-sm);padding:8px 10px;cursor:pointer;transition:background .15s}
+.hist-item:hover{background:rgba(255,255,255,.12)}
+.hist-item-ruta{font-size:11px;font-weight:600;color:#fff;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-item-meta{font-size:10px;color:rgba(255,255,255,.4);display:flex;justify-content:space-between;align-items:center}
+.hist-item-tarifa{font-size:11px;font-weight:700;color:#7de8ff}
+@media print{.hist-section{display:none!important}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">SLE</div>
+    <div>
+      <div class="brand-name">Cotizador de Rutas 2026</div>
+      <div class="brand-sub">Soporte Logístico Express · CAPUFE · OSRM</div>
+    </div>
+  </div>
+
+  <div class="stitle">📍 Origen</div>
+  <div class="g2">
+    <div class="fg"><label>Estado</label><select id="eo"></select></div>
+    <div class="fg"><label>Ciudad</label>
+      <div class="iw">
+        <input type="text" id="io" placeholder="Escribe ciudad..." autocomplete="off">
+        <div class="sug" id="so" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stitle">🏁 Destino</div>
+  <div class="g2">
+    <div class="fg"><label>Estado</label><select id="ed"></select></div>
+    <div class="fg"><label>Ciudad</label>
+      <div class="iw">
+        <input type="text" id="id" placeholder="Escribe ciudad..." autocomplete="off">
+        <div class="sug" id="sd" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stitle">🚛 Unidad</div>
+  <div class="g2">
+    <div class="fg"><label>Tipo de unidad</label>
+      <select id="su" onchange="syncCat()">
+        <option value="trailer">Tráiler</option>
+        <option value="thorton" selected>Thorton</option>
+        <option value="rabon">Rabón</option>
+        <option value="5tons">5 Tons</option>
+        <option value="jumbo">Jumbo Van</option>
+        <option value="3.5tons">3.5 Tons</option>
+        <option value="largevan">Large Van</option>
+      </select>
+    </div>
+    <div class="fg"><label>Categoría CAPUFE</label>
+      <select id="sc">
+        <option value="C9">C9 — Tráiler</option>
+        <option value="C8">C8 — 8 ejes</option>
+        <option value="C7">C7 — 7 ejes</option>
+        <option value="C6">C6 — 6 ejes</option>
+        <option value="C5" selected>C5 — Thorton</option>
+        <option value="C4">C4 — 4 ejes</option>
+        <option value="C3">C3 — Rabón</option>
+        <option value="C2">C2 — 2 ejes</option>
+        <option value="A">A — Van/Auto</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="stitle">⛽ Precio Diesel sin IVA ($/litro)</div>
+  <div class="fg">
+    <input type="number" id="precio-diesel" placeholder="Ej: 22.41" step="0.01" min="1" value="22.41">
+  </div>
+
+  <div class="margen-box">
+    <div class="margen-top">
+      <span class="margen-lbl">Margen de utilidad (sobre precio venta)</span>
+      <span class="margen-val" id="md">20%</span>
+    </div>
+    <div class="margen-row">
+      <span class="margen-edge">10%</span>
+      <input type="range" id="sm" min="10" max="30" step="1" value="20">
+      <span class="margen-edge">30%</span>
+    </div>
+    <div class="ticks"><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span></div>
+  </div>
+
+  <div class="toggle">
+    <input type="checkbox" id="rv" checked>
+    <label for="rv">Viaje redondo (km × 2 + 30 km tolerancia · casetas × 2)</label>
+  </div>
+
+  <button class="btn-calc" id="bc" onclick="cotizar()">Calcular tarifa →</button>
+
+  <!-- Historial de cotizaciones -->
+  <div class="hist-section">
+    <div class="hist-title">
+      📋 Historial
+      <span class="hist-clear" onclick="limpiarHistorial()">Limpiar</span>
+    </div>
+    <div id="hist-list">
+      <div class="hist-empty">Sin cotizaciones aún</div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- Encabezado visible solo al imprimir -->
+  <div class="print-header">
+    <div class="print-logo">
+      <div class="print-logo-box">SLE</div>
+      <div>
+        <div class="print-logo-text">Soporte Logístico Express</div>
+        <div class="print-logo-sub">Cotizador de Rutas 2026 · CAPUFE · Tarifario Modelo Pricing 2</div>
+      </div>
+    </div>
+    <div class="print-meta">
+      <div class="print-folio" id="print-folio">Cotización</div>
+      <div id="print-fecha"></div>
+      <div>contacto@slexpress.com.mx · www.slexpress.com.mx</div>
+    </div>
+  </div>
+
+  <!-- Botón PDF (oculto hasta que se calcule) -->
+  <button class="btn-pdf hidden" id="btn-pdf" onclick="exportarPDF()">
+    🖨️&nbsp; Imprimir / Exportar PDF
+  </button>
+
+  <div id="res">
+    <div class="placeholder">
+      <div style="font-size:48px;opacity:.2">🗺️</div>
+      <div style="font-size:15px;font-weight:600">Configura tu ruta</div>
+      <div style="font-size:13px;opacity:.65;max-width:300px;line-height:1.6">
+        Selecciona estado y escribe la ciudad. Los km se calculan vía OSRM (requiere internet). Si hay error de red, se usa la tabla de distancias local.
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+// ── Tarifario Modelo Pricing 2 ──
+const PARAMS = {
+  trailer:  {cf:5427.89, rend:2.5, mant:1.188, capufe:"C9", label:"Tráiler"},
+  thorton:  {cf:3470.58, rend:3.5, mant:1.188, capufe:"C5", label:"Thorton"},
+  rabon:    {cf:3083.66, rend:4,   mant:1.188, capufe:"C3", label:"Rabón"},
+  "5tons":  {cf:2252.78, rend:5,   mant:0.9,   capufe:"C3", label:"5 Tons"},
+  jumbo:    {cf:1822.59, rend:8,   mant:0.9,   capufe:"A",  label:"Jumbo Van"},
+  "3.5tons":{cf:1761.98, rend:5,   mant:0.9,   capufe:"A",  label:"3.5 Tons"},
+  largevan: {cf:1761.98, rend:8,   mant:0.9,   capufe:"A",  label:"Large Van"},
+};
+
+// ── CAPUFE 2026 ──
+const CAPUFE = [
+  {id:1,   n:"CUERNAVACA-ACAPULCO",      A:670,  C2:1134,C3:1134,C4:1134,C5:1493,C6:1493,C7:1657,C8:1657,C9:1657},
+  {id:3,   n:"CORDOBA-VERACRUZ",         A:282,  C2:418, C3:418, C4:418, C5:566, C6:566, C7:628, C8:628, C9:628},
+  {id:4,   n:"LA TINAJA-COSOLEACAQUE",   A:560,  C2:732, C3:732, C4:732, C5:1104,C6:1104,C7:1243,C8:1243,C9:1243},
+  {id:11,  n:"CHAMPOTON-CAMPECHE",       A:99,   C2:161, C3:161, C4:161, C5:277, C6:277, C7:335, C8:335, C9:335},
+  {id:13,  n:"ESTACION DON-NOGALES",     A:542,  C2:934, C3:934, C4:934, C5:1404,C6:1404,C7:1649,C8:1649,C9:1649},
+  {id:14,  n:"GOMEZ PALACIO-CORRALITOS", A:344,  C2:444, C3:444, C4:444, C5:731, C6:731, C7:820, C8:820, C9:820},
+  {id:15,  n:"TORREON-SALTILLO",         A:276,  C2:427, C3:427, C4:427, C5:602, C6:602, C7:683, C8:683, C9:683},
+  {id:17,  n:"MEXICO-CUERNAVACA",        A:156,  C2:299, C3:299, C4:299, C5:512, C6:512, C7:748, C8:748, C9:748},
+  {id:18,  n:"PUENTE IXTLA-IGUALA",      A:112,  C2:237, C3:237, C4:237, C5:435, C6:435, C7:596, C8:596, C9:596},
+  {id:22,  n:"LAS CHOAPAS-OCOZOCOAUTLA", A:317,  C2:503, C3:503, C4:503, C5:792, C6:792, C7:1085,C8:1085,C9:1085},
+  {id:23,  n:"MEXICO-QUERETARO",         A:226,  C2:497, C3:497, C4:999, C5:999, C6:1446,C7:1446,C8:1446,C9:1446},
+  {id:241, n:"QUERETARO-CELAYA",         A:107,  C2:216, C3:216, C4:425, C5:425, C6:596, C7:596, C8:596, C9:596},
+  {id:242, n:"CELAYA-IRAPUATO",          A:106,  C2:231, C3:231, C4:426, C5:426, C6:626, C7:626, C8:626, C9:626},
+  {id:243, n:"QUERETARO-IRAPUATO",       A:213,  C2:447, C3:447, C4:851, C5:851, C6:1222,C7:1222,C8:1222,C9:1222},
+  {id:25,  n:"MEXICO-PUEBLA",            A:226,  C2:464, C3:464, C4:949, C5:949, C6:1309,C7:1309,C8:1309,C9:1309},
+  {id:26,  n:"PUEBLA-ACATZINGO",         A:94,   C2:187, C3:187, C4:360, C5:360, C6:480, C7:480, C8:480, C9:480},
+  {id:27,  n:"ACATZINGO-CD MENDOZA",     A:178,  C2:386, C3:386, C4:745, C5:745, C6:1085,C7:1085,C8:1085,C9:1085},
+  {id:29,  n:"TEHUACAN-OAXACA",          A:313,  C2:697, C3:697, C4:852, C5:852, C6:1277,C7:1277,C8:1277,C9:1277},
+  {id:30,  n:"TIJUANA-ENSENADA",         A:152,  C2:329, C3:329, C4:399, C5:399, C6:464, C7:464, C8:464, C9:464},
+  {id:35,  n:"DURANGO-MAZATLAN",         A:820,  C2:1702,C3:1702,C4:2505,C5:2505,C6:3431,C7:3431,C8:3431,C9:3431},
+  {id:36,  n:"LAGOS-SAN LUIS POTOSI",    A:146,  C2:299, C3:299, C4:299, C5:442, C6:442, C7:617, C8:617, C9:617},
+  {id:42,  n:"OAXACA-PUERTO ESCONDIDO",  A:490,  C2:980, C3:980, C4:980, C5:1468,C6:1468,C7:2204,C8:2204,C9:2204},
+  {id:43,  n:"CIUDAD VALLES-TAMUIN",     A:128,  C2:242, C3:242, C4:242, C5:375, C6:375, C7:457, C8:457, C9:457},
+  {id:"pn1",n:"PUENTE EL ZACATAL",       A:114,  C2:251, C3:251, C4:251, C5:407, C6:407, C7:506, C8:506, C9:506},
+];
+
+const RUTA_MAP = [
+  {k:["cdmx","cuernavaca"],              ids:[17]},
+  {k:["cdmx","acapulco"],                ids:[17,1]},
+  {k:["cdmx","chilpancingo"],            ids:[17,1]},
+  {k:["cdmx","iguala"],                  ids:[17,18]},
+  {k:["cdmx","puebla"],                  ids:[25]},
+  {k:["cdmx","queretaro"],               ids:[23]},
+  {k:["cdmx","leon"],                    ids:[23,241]},
+  {k:["cdmx","irapuato"],                ids:[23,243]},
+  {k:["cdmx","celaya"],                  ids:[23,241]},
+  {k:["cdmx","guadalajara"],             ids:[23,243]},
+  {k:["cdmx","veracruz"],                ids:[25,27,3]},
+  {k:["cdmx","cordoba"],                 ids:[25,27]},
+  {k:["cdmx","oaxaca"],                  ids:[25,26,27,29]},
+  {k:["cdmx","mazatlan"],                ids:[23,243,35]},
+  {k:["cdmx","morelia"],                 ids:[23]},
+  {k:["estado de mexico","queretaro"],   ids:[23]},
+  {k:["estado de mexico","leon"],        ids:[23,241]},
+  {k:["estado de mexico","irapuato"],    ids:[23,243]},
+  {k:["estado de mexico","guadalajara"], ids:[23,243]},
+  {k:["estado de mexico","puebla"],      ids:[25]},
+  {k:["estado de mexico","cuernavaca"],  ids:[17]},
+  {k:["queretaro","celaya"],             ids:[241]},
+  {k:["queretaro","irapuato"],           ids:[243]},
+  {k:["queretaro","leon"],               ids:[241,242]},
+  {k:["celaya","irapuato"],              ids:[242]},
+  {k:["puebla","oaxaca"],                ids:[26,27,29]},
+  {k:["puebla","veracruz"],              ids:[27,3]},
+  {k:["cordoba","veracruz"],             ids:[3]},
+  {k:["torreon","saltillo"],             ids:[15]},
+  {k:["gomez palacio","torreon"],        ids:[14]},
+  {k:["durango","mazatlan"],             ids:[35]},
+  {k:["tijuana","ensenada"],             ids:[30]},
+  {k:["oaxaca","puerto escondido"],      ids:[42]},
+  {k:["ciudad valles","tamuin"],         ids:[43]},
+  {k:["ciudad del carmen","campeche"],   ids:["pn1",11]},
+  {k:["hermosillo","nogales"],           ids:[13]},
+  {k:["lagos de moreno","san luis potosi"],ids:[36]},
+  {k:["monterrey","saltillo"],           ids:[15]},
+  {k:["monterrey","cdmx"],              ids:[23]},
+];
+
+// ── Tabla de distancias (fallback offline) ──
+const DIST_TABLA = {
+  "acapulco|ciudad de mexico":400,"acapulco|cuernavaca":320,
+  "aguascalientes|ciudad de mexico":500,"aguascalientes|guadalajara":230,
+  "aguascalientes|leon":180,"aguascalientes|san luis potosi":210,
+  "campeche|ciudad de mexico":1250,"campeche|merida":190,"campeche|villahermosa":460,
+  "cancun|merida":320,"cancun|playa del carmen":68,
+  "celaya|ciudad de mexico":280,"celaya|guadalajara":390,
+  "celaya|irapuato":60,"celaya|leon":95,"celaya|queretaro":65,
+  "chihuahua|ciudad de mexico":1500,"chihuahua|ciudad juarez":370,
+  "chihuahua|durango":530,"chihuahua|monterrey":850,"chihuahua|torreon":600,
+  "chilpancingo|ciudad de mexico":290,
+  "ciudad de mexico|colima":620,"ciudad de mexico|cordoba":290,
+  "ciudad de mexico|culiacan":1550,"ciudad de mexico|durango":1100,
+  "ciudad de mexico|guadalajara":540,"ciudad de mexico|hermosillo":2000,
+  "ciudad de mexico|iguala":180,"ciudad de mexico|irapuato":350,
+  "ciudad de mexico|leon":390,"ciudad de mexico|manzanillo":780,
+  "ciudad de mexico|matamoros":1300,"ciudad de mexico|mazatlan":1200,
+  "ciudad de mexico|merida":1700,"ciudad de mexico|monterrey":940,
+  "ciudad de mexico|morelia":320,"ciudad de mexico|nuevo laredo":1200,
+  "ciudad de mexico|oaxaca":490,"ciudad de mexico|pachuca":95,
+  "ciudad de mexico|puebla":130,"ciudad de mexico|queretaro":220,
+  "ciudad de mexico|reynosa":1200,"ciudad de mexico|saltillo":950,
+  "ciudad de mexico|san luis potosi":430,"ciudad de mexico|tampico":500,
+  "ciudad de mexico|tijuana":2800,"ciudad de mexico|toluca":65,
+  "ciudad de mexico|torreon":1100,"ciudad de mexico|tuxtla gutierrez":1100,
+  "ciudad de mexico|veracruz":440,"ciudad de mexico|villahermosa":840,
+  "ciudad de mexico|xalapa":340,"ciudad de mexico|zacatecas":700,
+  "ciudad del carmen|merida":440,"ciudad del carmen|villahermosa":200,
+  "ciudad obregon|hermosillo":250,"ciudad obregon|mazatlan":680,
+  "coatzacoalcos|ciudad de mexico":820,"coatzacoalcos|villahermosa":220,
+  "colima|guadalajara":200,"colima|manzanillo":100,
+  "cordoba|veracruz":130,
+  "culiacan|guadalajara":810,"culiacan|mazatlan":220,"culiacan|monterrey":1300,
+  "cuernavaca|ciudad de mexico":85,"cuernavaca|puebla":200,
+  "durango|gomez palacio":60,"durango|mazatlan":320,
+  "durango|monterrey":750,"durango|torreon":110,"durango|zacatecas":300,
+  "ecatepec|ciudad de mexico":35,"ecatepec|queretaro":230,
+  "ensenada|tijuana":110,
+  "guadalajara|irapuato":260,"guadalajara|lazaro cardenas":580,
+  "guadalajara|leon":190,"guadalajara|manzanillo":350,
+  "guadalajara|mazatlan":650,"guadalajara|monterrey":830,
+  "guadalajara|morelia":220,"guadalajara|puerto vallarta":340,
+  "guadalajara|san luis potosi":370,"guadalajara|tepic":240,
+  "hermosillo|nogales":270,"hermosillo|monterrey":1600,
+  "iguala|ciudad de mexico":180,
+  "irapuato|leon":55,"irapuato|queretaro":130,"irapuato|salamanca":20,
+  "leon|morelia":250,"leon|queretaro":175,"leon|san luis potosi":200,
+  "matamoros|monterrey":320,"matamoros|reynosa":90,"matamoros|tampico":460,
+  "mazatlan|monterrey":1050,"mazatlan|tepic":280,
+  "merida|villahermosa":610,"merida|tuxtla gutierrez":900,
+  "monterrey|nuevo laredo":230,"monterrey|queretaro":700,
+  "monterrey|reynosa":220,"monterrey|saltillo":90,
+  "monterrey|san luis potosi":510,"monterrey|tampico":480,"monterrey|torreon":330,
+  "morelia|queretaro":170,"morelia|toluca":180,"morelia|zamora":130,
+  "naucalpan|ciudad de mexico":30,"naucalpan|queretaro":220,
+  "nogales|hermosillo":270,
+  "nuevo laredo|saltillo":310,
+  "oaxaca|puebla":360,"oaxaca|puerto escondido":270,
+  "oaxaca|tuxtla gutierrez":340,"oaxaca|veracruz":490,
+  "pachuca|ciudad de mexico":95,"pachuca|tula de allende":80,
+  "playa del carmen|tulum":65,
+  "puebla|veracruz":260,"puebla|tehuacan":200,
+  "queretaro|san juan del rio":50,
+  "saltillo|torreon":270,
+  "san luis potosi|tampico":320,"san luis potosi|zacatecas":180,
+  "tampico|veracruz":500,
+  "tijuana|ciudad de mexico":2800,
+  "tlalnepantla|ciudad de mexico":25,"tlalnepantla|guadalajara":555,
+  "tlalnepantla|leon":400,"tlalnepantla|puebla":150,"tlalnepantla|queretaro":215,
+  "toluca|ciudad de mexico":65,"toluca|morelia":180,"toluca|queretaro":200,
+  "torreon|zacatecas":320,
+  "tuxtla gutierrez|villahermosa":310,
+  "veracruz|xalapa":120,
+  "villahermosa|ciudad de mexico":840,
+  "cuautitlan izcalli|ciudad de mexico":40,"cuautitlan izcalli|queretaro":200,
+  "cuautitlan izcalli|guadalajara":560,"cuautitlan izcalli|puebla":155,
+  "cuautitlan izcalli|leon":400,
+};
+
+const ESTADOS = ["Aguascalientes","Baja California","Baja California Sur","Campeche","Chiapas","Chihuahua","Ciudad de México","Coahuila","Colima","Durango","Guanajuato","Guerrero","Hidalgo","Jalisco","Estado de México","Michoacán","Morelos","Nayarit","Nuevo León","Oaxaca","Puebla","Querétaro","Quintana Roo","San Luis Potosí","Sinaloa","Sonora","Tabasco","Tamaulipas","Tlaxcala","Veracruz","Yucatán","Zacatecas"];
+
+['eo','ed'].forEach(sid => {
+  const s = document.getElementById(sid);
+  s.innerHTML = '<option value="">— Estado —</option>';
+  ESTADOS.forEach(e => { const o = document.createElement('option'); o.value = o.textContent = e; s.appendChild(o); });
+});
+document.getElementById('eo').addEventListener('change', () => {
+  const i = document.getElementById('io');
+  i.dataset.estado = document.getElementById('eo').value;
+  i.dataset.lat = ''; i.dataset.lon = ''; i.value = '';
+  i.placeholder = `Ciudad en ${document.getElementById('eo').value || 'México'}...`;
+});
+document.getElementById('ed').addEventListener('change', () => {
+  const i = document.getElementById('id');
+  i.dataset.estado = document.getElementById('ed').value;
+  i.dataset.lat = ''; i.dataset.lon = ''; i.value = '';
+  i.placeholder = `Ciudad en ${document.getElementById('ed').value || 'México'}...`;
+});
+document.getElementById('sm').addEventListener('input', () => {
+  document.getElementById('md').textContent = document.getElementById('sm').value + '%';
+});
+function syncCat() {
+  document.getElementById('sc').value = PARAMS[document.getElementById('su').value]?.capufe || 'C5';
+}
+
+// ── Autocompletado Nominatim ──
+let acT = {};
+function setupAC(iid, sid) {
+  const inp = document.getElementById(iid), sug = document.getElementById(sid);
+  inp.addEventListener('input', () => {
+    clearTimeout(acT[iid]);
+    const q = inp.value.trim();
+    if (q.length < 2) { sug.style.display = 'none'; return; }
+    acT[iid] = setTimeout(async () => {
+      try {
+        const est = inp.dataset.estado || '';
+        const qf = est ? `${q}, ${est}, México` : `${q}, México`;
+        const r = await fetch(
+          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(qf)}&countrycodes=mx&format=json&limit=5&addressdetails=1`,
+          { headers: { 'Accept-Language': 'es' } }
+        );
+        const data = await r.json();
+        if (!data.length) { sug.style.display = 'none'; return; }
+        sug.innerHTML = '';
+        data.forEach(x => {
+          const parts = x.display_name.split(',');
+          const el = document.createElement('div'); el.className = 'si';
+          el.innerHTML = `<div>${parts[0].trim()}</div><div class="si-sub">${parts.slice(1,3).join(', ').trim()}</div>`;
+          el.dataset.lat = x.lat; el.dataset.lon = x.lon;
+          el.onclick = () => { inp.value = parts[0].trim(); inp.dataset.lat = x.lat; inp.dataset.lon = x.lon; sug.style.display = 'none'; };
+          sug.appendChild(el);
+        });
+        sug.style.display = 'block';
+      } catch(e) { sug.style.display = 'none'; }
+    }, 320);
+  });
+  document.addEventListener('click', e => { if (!inp.contains(e.target) && !sug.contains(e.target)) sug.style.display = 'none'; });
+}
+setupAC('io','so'); setupAC('id','sd');
+
+function norm(s) {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/ciudad de mexico|cdmx|df\b|distrito federal/,"cdmx")
+    .replace(/estado de m[eé]xico|edomex/,"estado de mexico")
+    .replace(/guadalajara|zapopan/,"guadalajara")
+    .replace(/santiago de quer[eé]taro|quer[eé]taro/,"queretaro")
+    .trim();
+}
+
+function normTabla(s) {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/ciudad de m[eé]xico|cdmx|df\b|distrito federal/,"ciudad de mexico")
+    .replace(/estado de m[eé]xico|edomex/,"estado de mexico")
+    .replace(/santiago de quer[eé]taro/,"queretaro")
+    .replace(/guadalajara|zapopan/,"guadalajara")
+    .trim();
+}
+
+function buscarDistanciaTabla(a, b) {
+  const na = normTabla(a), nb = normTabla(b);
+  const k1 = `${na}|${nb}`, k2 = `${nb}|${na}`;
+  if (DIST_TABLA[k1]) return DIST_TABLA[k1];
+  if (DIST_TABLA[k2]) return DIST_TABLA[k2];
+  for (const key of Object.keys(DIST_TABLA)) {
+    const [p0,p1] = key.split('|');
+    if ((na.includes(p0)||p0.includes(na)) && (nb.includes(p1)||p1.includes(nb))) return DIST_TABLA[key];
+    if ((na.includes(p1)||p1.includes(na)) && (nb.includes(p0)||p0.includes(nb))) return DIST_TABLA[key];
+  }
+  return null;
+}
+
+function buscarRutaCasetas(o, d) {
+  const on = norm(o), dn = norm(d);
+  for (const r of RUTA_MAP) {
+    const n0 = norm(r.k[0]), n1 = norm(r.k[1]);
+    if ((on.includes(n0)||n0.includes(on)) && (dn.includes(n1)||n1.includes(dn))) return r;
+    if ((on.includes(n1)||n1.includes(on)) && (dn.includes(n0)||n0.includes(dn))) return r;
+  }
+  return null;
+}
+
+function getCaseta(id, cat) {
+  const c = CAPUFE.find(x => x.id === id || x.id === String(id));
+  return c ? (c[cat] || 0) : 0;
+}
+
+function fmt(n)  { return '$' + Math.round(n).toLocaleString('es-MX'); }
+function fmtH(m) { const h = Math.floor(m/60), mm = m%60; return h > 0 ? `${h}h ${mm}min` : `${mm}min`; }
+function setStep(n, warn=false) {
+  ['Geocodificando','Ruta OSRM','Casetas CAPUFE'].forEach((_, i) => {
+    const el = document.getElementById('stp' + i);
+    if (!el) return;
+    if (i < n) el.className = 'step ok';
+    else if (i === n) el.className = warn ? 'step warn' : 'step on';
+    else el.className = 'step';
+  });
+}
+
+async function cotizar() {
+  const inpO = document.getElementById('io'), inpD = document.getElementById('id');
+  const estO = document.getElementById('eo').value, estD = document.getElementById('ed').value;
+  const unidad = document.getElementById('su').value, cat = document.getElementById('sc').value;
+  const margenPct = parseInt(document.getElementById('sm').value);
+  const pSinIva   = parseFloat(document.getElementById('precio-diesel').value);
+  const res = document.getElementById('res'), btn = document.getElementById('bc');
+  const TOL = 30;
+
+  if (!inpO.value.trim() || !inpD.value.trim()) { res.innerHTML='<div class="err-box">⚠️ Ingresa ciudad de origen y destino.</div>'; return; }
+  if (!pSinIva || pSinIva <= 0) { res.innerHTML='<div class="err-box">⚠️ Ingresa el precio del diesel sin IVA.</div>'; return; }
+
+  const pConIva = parseFloat((pSinIva * 1.16).toFixed(2));
+  btn.disabled = true; btn.textContent = 'Calculando...';
+  res.innerHTML = `
+    <div class="steps">${['Geocodificando','Ruta OSRM','Casetas CAPUFE'].map((s,i) =>
+      `<span class="step${i===0?' on':''}" id="stp${i}">${s}</span>`).join('')}
+    </div>
+    <div class="msg-box" id="stmsg">Buscando coordenadas...</div>`;
+
+  let kmBase = null, durMin = null, fuenteKm = '', usandoTabla = false;
+
+  try {
+    // ── Geocodificación ──
+    let oLat = inpO.dataset.lat, oLon = inpO.dataset.lon;
+    let dLat = inpD.dataset.lat, dLon = inpD.dataset.lon;
+
+    const geo = async q => {
+      const r = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&countrycodes=mx&format=json&limit=1`,
+        { headers: { 'Accept-Language': 'es' } }
+      );
+      return r.json();
+    };
+
+    try {
+      if (!oLat || !oLon) {
+        const h = await geo(`${inpO.value}${estO?', '+estO:''}, México`);
+        if (h && h.length) { oLat = h[0].lat; oLon = h[0].lon; inpO.dataset.lat = oLat; inpO.dataset.lon = oLon; }
+      }
+      if (!dLat || !dLon) {
+        const h = await geo(`${inpD.value}${estD?', '+estD:''}, México`);
+        if (h && h.length) { dLat = h[0].lat; dLon = h[0].lon; inpD.dataset.lat = dLat; inpD.dataset.lon = dLon; }
+      }
+    } catch(e) { /* Nominatim bloqueado, continuamos sin coords */ }
+
+    // ── OSRM (si tenemos coordenadas) ──
+    setStep(1);
+    document.getElementById('stmsg').textContent = 'Calculando distancia por carretera (OSRM)...';
+
+    if (oLat && oLon && dLat && dLon) {
+      try {
+        const osrmRes = await fetch(
+          `https://router.project-osrm.org/route/v1/driving/${oLon},${oLat};${dLon},${dLat}?overview=false`,
+          { signal: AbortSignal.timeout(8000) }
+        );
+        const osrm = await osrmRes.json();
+        if (osrm.code === 'Ok') {
+          kmBase = Math.round(osrm.routes[0].distance / 1000);
+          durMin = Math.round(osrm.routes[0].duration / 60);
+          fuenteKm = 'OSRM / OpenStreetMap';
+        }
+      } catch(e) { /* OSRM bloqueado, usar tabla */ }
+    }
+
+    // ── Fallback: tabla de distancias ──
+    if (!kmBase) {
+      const origen  = inpO.value.split(',')[0].trim();
+      const destino = inpD.value.split(',')[0].trim();
+      kmBase = buscarDistanciaTabla(origen, destino) ||
+               buscarDistanciaTabla(estO+' '+origen, estD+' '+destino);
+
+      if (!kmBase) throw new Error(`No se pudo calcular la distancia entre <strong>${origen}</strong> y <strong>${destino}</strong>.<br>Intenta seleccionando desde el autocompletado o verifica los nombres.`);
+      fuenteKm = 'Tabla de distancias (red no disponible)';
+      usandoTabla = true;
+      durMin = Math.round((kmBase / 80) * 60);
+    }
+
+    // ── Casetas CAPUFE ──
+    setStep(2);
+    document.getElementById('stmsg').textContent = 'Aplicando tarifas CAPUFE 2026...';
+    const origen  = inpO.value.split(',')[0].trim();
+    const destino = inpD.value.split(',')[0].trim();
+    const ri = buscarRutaCasetas(estO+' '+origen, estD+' '+destino)
+            || buscarRutaCasetas(origen, destino);
+
+    let casetasIda = 0, tramosList = [];
+    if (ri) {
+      ri.ids.forEach(id => {
+        const m = getCaseta(id, cat);
+        const c = CAPUFE.find(x => x.id === id || x.id === String(id));
+        if (m > 0 && c) { casetasIda += m; tramosList.push(`${c.n}: ${fmt(m)}`); }
+      });
+    }
+    const casetasRedondo = casetasIda * 2;
+
+    // ── Cálculo ──
+    const kmSencillo = kmBase + TOL;
+    const kmRedondo  = (kmBase * 2) + TOL;
+    const p = PARAMS[unidad];
+
+    const combS = (kmSencillo/p.rend)*pSinIva, mantS = kmSencillo*p.mant;
+    const costoS = p.cf+combS+mantS+casetasIda;
+    const tarifaS = costoS/(1-margenPct/100), utilidadS = tarifaS-costoS;
+
+    const combR = (kmRedondo/p.rend)*pSinIva, mantR = kmRedondo*p.mant;
+    const costoR = p.cf+combR+mantR+casetasRedondo;
+    const tarifaR = costoR/(1-margenPct/100), utilidadR = tarifaR-costoR;
+
+    const catLabel = document.getElementById('sc').selectedOptions[0].text;
+    const fecha    = new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'});
+    const oFull    = `${estO?estO+' / ':''}${origen}`;
+    const dFull    = `${estD?estD+' / ':''}${destino}`;
+
+    res.innerHTML = `
+      ${usandoTabla ? `<div class="warn-box">⚠️ <strong>Sin conexión a OSRM.</strong> Se usó la tabla de distancias local. Los km pueden variar ±5% respecto a la ruta real. Conéctate a internet para mayor precisión.</div>` : ''}
+
+      <div class="ruta-hdr">
+        <div class="ruta-title">${oFull}<br>→ ${dFull}
+          <div class="ruta-sub">${p.label} · ${catLabel} · Margen ${margenPct}% · ${fecha}</div>
+        </div>
+        <div class="rdato"><div class="rdl">Km ${usandoTabla?'tabla':'OSRM'}</div><div class="rdv">${kmBase.toLocaleString()}</div></div>
+        <div class="rdato"><div class="rdl">+Tolerancia</div><div class="rdv">+${TOL}</div></div>
+        <div class="rdato"><div class="rdl">Km sencillo</div><div class="rdv">${kmSencillo.toLocaleString()}</div></div>
+        <div class="rdato"><div class="rdl">Km redondo</div><div class="rdv">${kmRedondo.toLocaleString()}</div></div>
+        <div class="rdato"><div class="rdl">Tiempo ida</div><div class="rdv">${fmtH(durMin)}</div></div>
+      </div>
+
+      <div class="diesel-bar">
+        <div class="dot"></div>
+        <strong>Diesel al ${fecha}:</strong>
+        &nbsp;${fmt(pSinIva)}/L <span class="chip cg">SIN IVA</span>
+        &nbsp;${fmt(pConIva)}/L <span class="chip cb">CON IVA</span>
+        ${usandoTabla?`&nbsp;<span class="chip co">Km: tabla local</span>`:''}
+      </div>
+
+      <div class="cards">
+        <div class="card hl"><p class="cl">Tarifa viaje sencillo</p><p class="cv blue">${fmt(tarifaS)}</p><p class="cs">Utilidad: ${fmt(utilidadS)}</p></div>
+        <div class="card hl"><p class="cl">Tarifa viaje redondo</p><p class="cv blue">${fmt(tarifaR)}</p><p class="cs">Utilidad: ${fmt(utilidadR)}</p></div>
+        <div class="card"><p class="cl">Gasto total casetas ida</p><p class="cv">${fmt(casetasIda)}</p><p class="cs">Redondo: ${fmt(casetasRedondo)}</p></div>
+        <div class="card"><p class="cl">Diesel sin IVA</p><p class="cv">${fmt(pSinIva)}/L</p><p class="cs">Con IVA: ${fmt(pConIva)}/L</p></div>
+        <div class="card"><p class="cl">Km sencillo</p><p class="cv">${kmSencillo.toLocaleString()}</p><p class="cs">${kmBase}+${TOL} tolerancia</p></div>
+        <div class="card"><p class="cl">Km redondo</p><p class="cv">${kmRedondo.toLocaleString()}</p><p class="cs">${kmBase}×2+${TOL} tolerancia</p></div>
+      </div>
+
+      <div class="dtitle">Desglose — Viaje sencillo (${kmSencillo.toLocaleString()} km = ${kmBase}+${TOL})</div>
+      <div class="bd">
+        <div class="br bg-s"><span class="bl"><strong>Estado / Ciudad Origen</strong></span><span class="bv">${oFull}</span></div>
+        <div class="br bg-s"><span class="bl"><strong>Estado / Ciudad Destino</strong></span><span class="bv">${dFull}</span></div>
+        <div class="br bg-s"><span class="bl">Kilometraje (${fuenteKm}) + ${TOL} km tolerancia</span><span class="bv">${kmSencillo.toLocaleString()} km</span></div>
+        <div class="br"><span class="bl">Costo fijo diario (arrendamiento + personal + admin)</span><span class="bv">${fmt(p.cf)}</span></div>
+        <div class="br"><span class="bl">Costo diesel SIN IVA · ${kmSencillo} km ÷ ${p.rend} km/L × $${pSinIva}/L<div class="sub-item">Precio ingresado al ${fecha}</div></span><span class="bv">${fmt(combS)}</span></div>
+        <div class="br"><span class="bl">Mantenimiento · ${kmSencillo} km × $${p.mant}/km</span><span class="bv">${fmt(mantS)}</span></div>
+        <div class="br">
+          <span class="bl">Gasto total casetas CAPUFE 2026 · ${catLabel}
+            <div class="sub-item">${tramosList.length?tramosList.join(' · '):'Sin autopista concesionada registrada para esta ruta'}</div>
+          </span>
+          <span class="bv">${fmt(casetasIda)}</span>
+        </div>
+        <div class="br bg-s"><span class="bl">Costo total del viaje sencillo</span><span class="bv">${fmt(costoS)}</span></div>
+        <div class="br"><span class="bl">Utilidad ${margenPct}% · Tarifa = Costo ÷ (1 − ${margenPct}%)</span><span class="bv">${fmt(utilidadS)}</span></div>
+        <div class="br bg-t"><span class="bl">TARIFA VIAJE SENCILLO</span><span class="bv">${fmt(tarifaS)}</span></div>
+      </div>
+
+      <div class="dtitle">Desglose — Viaje redondo (${kmRedondo.toLocaleString()} km = ${kmBase}×2+${TOL})</div>
+      <div class="bd">
+        <div class="br bg-s"><span class="bl">Kilometraje redondo (${kmBase} km × 2) + ${TOL} km tolerancia</span><span class="bv">${kmRedondo.toLocaleString()} km</span></div>
+        <div class="br"><span class="bl">Costo fijo diario</span><span class="bv">${fmt(p.cf)}</span></div>
+        <div class="br"><span class="bl">Costo diesel SIN IVA · ${kmRedondo} km ÷ ${p.rend} km/L × $${pSinIva}/L</span><span class="bv">${fmt(combR)}</span></div>
+        <div class="br"><span class="bl">Mantenimiento · ${kmRedondo} km × $${p.mant}/km</span><span class="bv">${fmt(mantR)}</span></div>
+        <div class="br">
+          <span class="bl">Gasto total casetas CAPUFE ida + vuelta · ${catLabel}
+            <div class="sub-item">${tramosList.length?tramosList.map(t=>t+' × 2').join(' · '):'Sin autopista concesionada registrada'}</div>
+          </span>
+          <span class="bv">${fmt(casetasRedondo)}</span>
+        </div>
+        <div class="br bg-s"><span class="bl">Costo total del viaje redondo</span><span class="bv">${fmt(costoR)}</span></div>
+        <div class="br"><span class="bl">Utilidad ${margenPct}%</span><span class="bv">${fmt(utilidadR)}</span></div>
+        <div class="br bg-t2"><span class="bl">TARIFA VIAJE REDONDO</span><span class="bv">${fmt(tarifaR)}</span></div>
+      </div>
+
+      <div class="nota">
+        📌 <strong>Km:</strong> ${fuenteKm} + ${TOL} km tolerancia ·
+        <strong>Casetas:</strong> PDF oficial CAPUFE Tarifas Vigentes 2026 (vigentes 13 abr 2026) ·
+        <strong>Diesel sin IVA:</strong> $${pSinIva}/L · Con IVA: $${pConIva}/L ·
+        <strong>Tarifario:</strong> SLE Modelo Pricing 2 (2026) ·
+        <strong>Margen:</strong> Tarifa = Costo ÷ (1 − ${margenPct}%)
+      </div>`;
+
+    // Mostrar botón PDF y actualizar folio
+    document.getElementById('btn-pdf').classList.remove('hidden');
+    const folioNum = Math.random().toString(36).substr(2,6).toUpperCase();
+    const folioStr = 'Folio: COT-' + folioNum;
+    document.getElementById('print-folio').textContent = folioStr;
+    document.getElementById('print-fecha').textContent = fecha;
+
+    // Guardar en historial
+    guardarEnHistorial({
+      oFull, dFull,
+      unidad: p.label,
+      km: kmSencillo.toLocaleString() + ' km s / ' + kmRedondo.toLocaleString() + ' km r',
+      tarifaR: fmt(tarifaR),
+      tarifaS: fmt(tarifaS),
+      fecha, folio: folioStr,
+      html: document.getElementById('res').innerHTML
+    });
+
+  } catch(e) {
+    res.innerHTML = `<div class="err-box">⚠️ ${e.message}</div>`;
+    document.getElementById('btn-pdf').classList.add('hidden');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Calcular tarifa →';
+  }
+}
+
+// Exportar PDF
+function exportarPDF() {
+  const ua = navigator.userAgent;
+  const esChrome = ua.includes('Chrome') && !ua.includes('Edg');
+  const esSafari = ua.includes('Safari') && !ua.includes('Chrome');
+  let msg = '';
+  if (esChrome) msg = 'En Destino/Impresora selecciona "Guardar como PDF"';
+  else if (esSafari) msg = 'Clic en PDF → Guardar como PDF';
+  else msg = 'Selecciona "Guardar como PDF" o "Microsoft Print to PDF"';
+
+  const toast = document.createElement('div');
+  toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#051f40;color:#fff;padding:11px 20px;border-radius:8px;font-size:13px;font-family:sans-serif;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);max-width:400px;text-align:center;line-height:1.5;';
+  toast.innerHTML = '🖨️ &nbsp;' + msg;
+  document.body.appendChild(toast);
+  setTimeout(function(){ toast.remove(); }, 4500);
+  setTimeout(function(){ window.print(); }, 400);
+}
+
+// ── Historial de cotizaciones (sesión) ──
+const HISTORIAL = [];
+
+function guardarEnHistorial(datos) {
+  HISTORIAL.unshift(datos); // más reciente primero
+  if (HISTORIAL.length > 20) HISTORIAL.pop(); // máximo 20
+  renderHistorial();
+}
+
+function renderHistorial() {
+  const lista = document.getElementById('hist-list');
+  if (!HISTORIAL.length) {
+    lista.innerHTML = '<div class="hist-empty">Sin cotizaciones aún</div>';
+    return;
+  }
+  lista.innerHTML = HISTORIAL.map((h, i) => `
+    <div class="hist-item" onclick="cargarCotizacion(${i})" title="Clic para ver esta cotización">
+      <div class="hist-item-ruta">📍 ${h.oFull}<br>🏁 ${h.dFull}</div>
+      <div class="hist-item-meta">
+        <span>${h.unidad} · ${h.km} km · ${h.fecha}</span>
+        <span class="hist-item-tarifa">${h.tarifaR}</span>
+      </div>
+    </div>`).join('');
+}
+
+function cargarCotizacion(idx) {
+  const h = HISTORIAL[idx];
+  if (!h) return;
+  // Mostrar el resultado guardado
+  document.getElementById('res').innerHTML = h.html;
+  document.getElementById('btn-pdf').classList.remove('hidden');
+  document.getElementById('print-folio').textContent = h.folio;
+  document.getElementById('print-fecha').textContent = h.fecha;
+  // Scroll al resultado
+  document.querySelector('.main').scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function limpiarHistorial() {
+  if (!HISTORIAL.length) return;
+  if (confirm('¿Limpiar el historial de cotizaciones?')) {
+    HISTORIAL.length = 0;
+    renderHistorial();
+  }
+}
+</script>
+</body>
+</html>
