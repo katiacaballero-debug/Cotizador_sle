@@ -274,6 +274,12 @@ input[type=range]{flex:1;accent-color:var(--blue);cursor:pointer;height:4px}
     <input type="number" id="precio-diesel" placeholder="Ej: 22.41" step="0.01" min="1" value="22.41">
   </div>
 
+  <div class="stitle">📅 Días de ruta</div>
+  <div class="fg">
+    <label>Días que dura la ruta (arrendamiento y salario se multiplican por este valor)</label>
+    <input type="number" id="dias-ruta" placeholder="Ej: 3" step="1" min="1" value="1">
+  </div>
+
   <div class="margen-box">
     <div class="margen-top">
       <span class="margen-lbl">Margen de utilidad (sobre precio venta)</span>
@@ -628,6 +634,7 @@ async function cotizar() {
   const unidad = document.getElementById('su').value, cat = document.getElementById('sc').value;
   const margenPct = parseInt(document.getElementById('sm').value);
   const pSinIva   = parseFloat(document.getElementById('precio-diesel').value);
+  const diasRuta  = parseInt(document.getElementById('dias-ruta').value) || 1;
   const res = document.getElementById('res'), btn = document.getElementById('bc');
   const TOL = 30;
 
@@ -723,12 +730,21 @@ async function cotizar() {
     const kmRedondo  = (kmBase * 2) + TOL;
     const p = PARAMS[unidad];
 
+    // Bono por km según tipo de unidad
+    const bonoPorKm = unidad === 'trailer' ? 1.00 :
+                      (unidad === 'thorton' || unidad === 'rabon') ? 0.50 : 0;
+    const bonoS = kmSencillo * bonoPorKm;
+    const bonoR = kmRedondo  * bonoPorKm;
+
+    // Costo fijo ajustado por días de ruta
+    const cfDias = p.cf * diasRuta;
+
     const combS = (kmSencillo/p.rend)*pSinIva, mantS = kmSencillo*p.mant;
-    const costoS = p.cf+combS+mantS+casetasIda;
+    const costoS = cfDias+combS+mantS+casetasIda+bonoS;
     const tarifaS = costoS/(1-margenPct/100), utilidadS = tarifaS-costoS;
 
     const combR = (kmRedondo/p.rend)*pSinIva, mantR = kmRedondo*p.mant;
-    const costoR = p.cf+combR+mantR+casetasRedondo;
+    const costoR = cfDias+combR+mantR+casetasRedondo+bonoR;
     const tarifaR = costoR/(1-margenPct/100), utilidadR = tarifaR-costoR;
 
     const catLabel = document.getElementById('sc').selectedOptions[0].text;
@@ -765,6 +781,8 @@ async function cotizar() {
         <div class="card"><p class="cl">Diesel sin IVA</p><p class="cv">${fmt(pSinIva)}/L</p><p class="cs">Con IVA: ${fmt(pConIva)}/L</p></div>
         <div class="card"><p class="cl">Km sencillo</p><p class="cv">${kmSencillo.toLocaleString()}</p><p class="cs">${kmBase}+${TOL} tolerancia</p></div>
         <div class="card"><p class="cl">Km redondo</p><p class="cv">${kmRedondo.toLocaleString()}</p><p class="cs">${kmBase}×2+${TOL} tolerancia</p></div>
+        <div class="card"><p class="cl">Días de ruta</p><p class="cv">${diasRuta}</p><p class="cs">Costo fijo × ${diasRuta}</p></div>
+        ${bonoPorKm > 0 ? `<div class="card"><p class="cl">Bono por km</p><p class="cv">$${bonoPorKm}/km</p><p class="cs">Sencillo: ${fmt(bonoS)}</p></div>` : ''}
       </div>
 
       <div class="dtitle">Desglose — Viaje sencillo (${kmSencillo.toLocaleString()} km = ${kmBase}+${TOL})</div>
@@ -772,9 +790,10 @@ async function cotizar() {
         <div class="br bg-s"><span class="bl"><strong>Estado / Ciudad Origen</strong></span><span class="bv">${oFull}</span></div>
         <div class="br bg-s"><span class="bl"><strong>Estado / Ciudad Destino</strong></span><span class="bv">${dFull}</span></div>
         <div class="br bg-s"><span class="bl">Kilometraje (${fuenteKm}) + ${TOL} km tolerancia</span><span class="bv">${kmSencillo.toLocaleString()} km</span></div>
-        <div class="br"><span class="bl">Costo fijo diario (arrendamiento + personal + admin)</span><span class="bv">${fmt(p.cf)}</span></div>
+        <div class="br"><span class="bl">Costo fijo (arrendamiento + personal + admin) · ${diasRuta} día${diasRuta>1?'s':''}<div class="sub-item">$${fmt(p.cf)}/día × ${diasRuta} día${diasRuta>1?'s':''}</div></span><span class="bv">${fmt(cfDias)}</span></div>
         <div class="br"><span class="bl">Costo diesel SIN IVA · ${kmSencillo} km ÷ ${p.rend} km/L × $${pSinIva}/L<div class="sub-item">Precio ingresado al ${fecha}</div></span><span class="bv">${fmt(combS)}</span></div>
         <div class="br"><span class="bl">Mantenimiento · ${kmSencillo} km × $${p.mant}/km</span><span class="bv">${fmt(mantS)}</span></div>
+        ${bonoPorKm > 0 ? `<div class="br"><span class="bl">Bono por km · ${kmSencillo} km × $${bonoPorKm}/km</span><span class="bv">${fmt(bonoS)}</span></div>` : ''}
         <div class="br">
           <span class="bl">Gasto total casetas CAPUFE 2026 · ${catLabel}
             <div class="sub-item">${tramosList.length?tramosList.join(' · '):'Sin autopista concesionada registrada para esta ruta'}</div>
@@ -789,9 +808,10 @@ async function cotizar() {
       <div class="dtitle">Desglose — Viaje redondo (${kmRedondo.toLocaleString()} km = ${kmBase}×2+${TOL})</div>
       <div class="bd">
         <div class="br bg-s"><span class="bl">Kilometraje redondo (${kmBase} km × 2) + ${TOL} km tolerancia</span><span class="bv">${kmRedondo.toLocaleString()} km</span></div>
-        <div class="br"><span class="bl">Costo fijo diario</span><span class="bv">${fmt(p.cf)}</span></div>
+        <div class="br"><span class="bl">Costo fijo (arrendamiento + personal + admin) · ${diasRuta} día${diasRuta>1?'s':''}</span><span class="bv">${fmt(cfDias)}</span></div>
         <div class="br"><span class="bl">Costo diesel SIN IVA · ${kmRedondo} km ÷ ${p.rend} km/L × $${pSinIva}/L</span><span class="bv">${fmt(combR)}</span></div>
         <div class="br"><span class="bl">Mantenimiento · ${kmRedondo} km × $${p.mant}/km</span><span class="bv">${fmt(mantR)}</span></div>
+        ${bonoPorKm > 0 ? `<div class="br"><span class="bl">Bono por km · ${kmRedondo} km × $${bonoPorKm}/km</span><span class="bv">${fmt(bonoR)}</span></div>` : ''}
         <div class="br">
           <span class="bl">Gasto total casetas CAPUFE ida + vuelta · ${catLabel}
             <div class="sub-item">${tramosList.length?tramosList.map(t=>t+' × 2').join(' · '):'Sin autopista concesionada registrada'}</div>
