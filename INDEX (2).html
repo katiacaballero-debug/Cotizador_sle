@@ -1,0 +1,726 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tarifador por Lote SLE</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* Layout: banda de título, panel de carga + parámetros en dos columnas, tabla de resultados a todo el ancho */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --ink:#13202c; --muted:#5a6a78; --line:#d6dde4;
+  --accent:#0b5cab; --accent-ink:#ffffff; --accent-soft:#e1edf8;
+  --ok:#15703a; --ok-soft:#dff3e6; --warn:#9a5b00; --warn-soft:#fdf0d5; --bad:#a82424; --bad-soft:#fbe3e3;
+  --head:#13202c; --head-ink:#f2f5f8;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1620; --surface:#16222e; --ink:#e7edf3; --muted:#93a3b2; --line:#2a3947;
+  --accent:#5aa4ec; --accent-ink:#0a1824; --accent-soft:#1a3350;
+  --ok:#62c98a; --ok-soft:#173a29; --warn:#e8b05a; --warn-soft:#3b2d12; --bad:#f08a8a; --bad-soft:#40191a;
+  --head:#0a1119; --head-ink:#e7edf3; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1620; --surface:#16222e; --ink:#e7edf3; --muted:#93a3b2; --line:#2a3947;
+  --accent:#5aa4ec; --accent-ink:#0a1824; --accent-soft:#1a3350;
+  --ok:#62c98a; --ok-soft:#173a29; --warn:#e8b05a; --warn-soft:#3b2d12; --bad:#f08a8a; --bad-soft:#40191a;
+  --head:#0a1119; --head-ink:#e7edf3; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5}
+*{box-sizing:border-box}
+.band{background:var(--head);color:var(--head-ink);padding-block:22px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.band h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,5vw,40px);letter-spacing:.02em;margin:0;line-height:1.05;text-transform:uppercase;text-wrap:balance}
+.band p{margin:6px 0 0;color:color-mix(in srgb,var(--head-ink) 70%,transparent);max-width:62ch}
+main{padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+@media (max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.panel h2{font-family:var(--display);font-size:20px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 10px;font-weight:600}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;border:2px dashed var(--line);border-radius:6px;padding:26px 14px;cursor:pointer;background:var(--bg);transition:border-color .15s,background .15s}
+.drop:hover,.drop.over,.drop:focus-within{border-color:var(--accent);background:var(--accent-soft)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop strong{font-size:16px}
+.drop span{color:var(--muted);font-size:13px}
+.links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;align-items:center}
+.btn{font:inherit;font-weight:600;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:9px 16px;border-radius:5px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,.lnk:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.lnk{font:inherit;background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:480px){.fields{grid-template-columns:minmax(0,1fr)}}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+label.f input{font:inherit;font-family:var(--mono);font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 9px;width:100%}
+.hint{margin:10px 0 0;color:var(--muted);font-size:12.5px}
+.cols{margin:12px 0 0;font-size:12.5px;color:var(--muted)}
+.cols code{font-family:var(--mono);color:var(--ink);background:var(--bg);padding:1px 5px;border-radius:3px;border:1px solid var(--line);white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline}
+.stats b{font-family:var(--mono);font-size:20px;font-weight:500}
+.stats span{color:var(--muted);font-size:12.5px;margin-left:4px}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:3px;background:var(--warn-soft);color:var(--warn)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:980px}
+th{position:sticky;top:0;background:var(--head);color:var(--head-ink);text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:9px 10px;white-space:nowrap;font-weight:600}
+th.n,td.n{text-align:right}
+td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.tarifa{font-weight:600;color:var(--accent)}
+tr.bad td{background:var(--bad-soft)}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:3px;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.note{display:block;color:var(--muted);font-size:12px;margin-top:3px;max-width:34ch}
+.msg{margin:10px 0 0;font-size:13px}
+.msg.err{color:var(--bad)}
+.msg.okk{color:var(--ok)}
+.foot{margin-top:14px;color:var(--muted);font-size:12.5px;max-width:90ch}
+.tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-family:var(--display);font-size:19px;letter-spacing:.04em;text-transform:uppercase;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:6px 14px 7px;cursor:pointer;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tab:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:-2px}
+.una{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:480px){.una{grid-template-columns:minmax(0,1fr)}}
+.una .full{grid-column:1/-1}
+label.f select,label.f input.txt{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 9px;width:100%}
+label.f select:focus-visible,label.f input.txt:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.cards{grid-template-columns:minmax(0,1fr)}}
+.rc{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.rc h3{font-family:var(--display);font-size:19px;letter-spacing:.04em;text-transform:uppercase;margin:0;font-weight:600}
+.rc .km{color:var(--muted);font-size:13px;margin:0 0 8px;font-family:var(--mono)}
+.big{font-family:var(--mono);font-size:clamp(28px,6vw,36px);font-weight:500;color:var(--accent);margin:2px 0 10px;font-variant-numeric:tabular-nums}
+.dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;margin:0;font-size:13.5px}
+.dl dt{color:var(--muted)}
+.dl dd{margin:0;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.dl .tot{border-top:1px solid var(--line);padding-top:6px;font-weight:600;color:var(--ink)}
+.dl dt.tot{color:var(--ink)}
+.alert{margin:0 0 14px;padding:10px 12px;border-radius:5px;font-size:13.5px}
+.alert.warn{background:var(--warn-soft);color:var(--warn)}
+.alert.bad{background:var(--bad-soft);color:var(--bad)}
+.alert.okk{background:var(--ok-soft);color:var(--ok)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<header class="band"><div class="wrap">
+  <h1>Tarifador de rutas SLE</h1>
+  <p>Cotiza una ruta o sube un Excel o CSV con muchas. Calculamos km, casetas, costo y tarifa, y te devolvemos el archivo completo.</p>
+</div></header>
+<main><div class="wrap">
+  <div class="top">
+    <section class="panel" aria-labelledby="h-arch">
+      <div class="tabs" role="tablist" aria-label="Modo de cotización">
+        <button class="tab" role="tab" id="tab-una" aria-selected="false" aria-controls="vista-una" type="button">Una ruta</button>
+        <button class="tab" role="tab" id="tab-arch" aria-selected="true" aria-controls="vista-arch" type="button">Archivo</button>
+      </div>
+      <div id="vista-arch" role="tabpanel" aria-labelledby="tab-arch">
+      <label class="drop" id="drop">
+        <input type="file" id="archivo" accept=".xlsx,.xls,.csv">
+        <strong id="drop-t">Arrastra tu archivo aquí o haz clic para elegirlo</strong>
+        <span>.xlsx, .xls o .csv · una ruta por renglón</span>
+      </label>
+      <div class="links">
+        <button class="lnk" type="button" id="b-plantilla">Descargar plantilla</button>
+        <button class="lnk" type="button" id="b-ejemplo">Volver al ejemplo</button>
+      </div>
+      <p class="cols">Columnas: <code>Origen</code> <code>Destino</code> <code>Unidad</code> y, si quieres, <code>Días</code> <code>Km</code> <code>Casetas ida</code>. Si pones Km o Casetas, se usan en lugar de las tablas.</p>
+      <p class="msg" id="msg" role="status"></p>
+      </div>
+      <div id="vista-una" role="tabpanel" aria-labelledby="tab-una" hidden>
+        <div class="una">
+          <label class="f" for="u-or">Origen<input class="txt" id="u-or" list="ciudades" autocomplete="off" placeholder="Ej: Cuautitlán"></label>
+          <label class="f" for="u-de">Destino<input class="txt" id="u-de" list="ciudades" autocomplete="off" placeholder="Ej: Monterrey"></label>
+          <label class="f" for="u-un">Unidad<select id="u-un"></select></label>
+          <label class="f" for="u-di">Días (vacío = parámetro)<input id="u-di" type="number" min="1" step="1" inputmode="numeric" placeholder="1"></label>
+          <label class="f" for="u-km">Km ida (opcional)<input id="u-km" type="number" min="1" step="1" inputmode="numeric" placeholder="Si lo sabes"></label>
+          <label class="f" for="u-ca">Casetas ida $ (opcional)<input id="u-ca" type="number" min="0" step="1" inputmode="numeric" placeholder="Si lo sabes"></label>
+          <div class="full"><button class="btn" type="button" id="u-go">Calcular tarifa</button></div>
+        </div>
+        <datalist id="ciudades"></datalist>
+        <p class="hint">Si dejas Km o Casetas vacíos, se buscan en las tablas internas y en los datos del SCT. Si la ruta no está, captúralos tú.</p>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="h-par">
+      <h2 id="h-par">Parámetros</h2>
+      <div class="fields">
+        <label class="f" for="diesel">Diesel sin IVA ($/L)<input id="diesel" type="number" step="0.01" min="1" value="22.41" inputmode="decimal"></label>
+        <label class="f" for="margen">Margen de utilidad (%)<input id="margen" type="number" step="1" min="1" max="60" value="20" inputmode="numeric"></label>
+        <label class="f" for="dias">Días por ruta<input id="dias" type="number" step="1" min="1" value="1" inputmode="numeric"></label>
+      </div>
+      <p class="hint">Tarifa = costo ÷ (1 − margen). Los días multiplican arrendamiento y salario del operador. Si tu archivo trae Días, ese valor manda en cada renglón. Km redondo = km × 2 + 30; casetas × 2.</p>
+    </section>
+  </div>
+
+  <section id="res-una" aria-label="Resultado de la ruta" hidden></section>
+
+  <section id="res-arch" aria-labelledby="h-res">
+    <div class="bar">
+      <h2 id="h-res" style="font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;margin:0;font-weight:600">Resultado <span class="tag" id="tag-ej">Ejemplo</span></h2>
+      <button class="btn" type="button" id="b-desc" disabled>Descargar con tarifas (.xlsx)</button>
+    </div>
+    <div class="stats" id="stats" style="margin-bottom:10px"></div>
+    <div class="scroll"><table>
+      <thead><tr>
+        <th>#</th><th>Origen</th><th>Destino</th><th>Unidad</th><th class="n">Días</th>
+        <th class="n">Km ida</th><th class="n">Casetas ida</th><th class="n">Tarifa sencillo</th>
+        <th class="n">Km redondo</th><th class="n">Casetas redondo</th><th class="n">Tarifa redondo</th><th>Estado</th>
+      </tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <p class="foot">Los km salen de la tabla interna de distancias (más 30 km de tolerancia) y las casetas de las tarifas CAPUFE 2026. Los renglones marcados en ámbar o rojo necesitan que captures Km o Casetas en tu archivo. Las rutas México–Monterrey, México–Saltillo y México–Guadalajara solo traen casetas de algunos tramos, así que el total queda por debajo del real.</p>
+  </section>
+</div></main>
+<script>
+const PARAMS = {
+  trailer:  {cf:5427.89, rend:2.5, mant:1.188, capufe:"C9", label:"Tráiler"},
+  thorton:  {cf:3470.58, rend:3.5, mant:1.188, capufe:"C5", label:"Thorton"},
+  rabon:    {cf:3083.66, rend:4,   mant:1.188, capufe:"C3", label:"Rabón"},
+  "5tons":  {cf:2252.78, rend:5,   mant:0.9,   capufe:"C3", label:"5 Tons"},
+  jumbo:    {cf:1822.59, rend:8,   mant:0.9,   capufe:"A",  label:"Jumbo Van"},
+  "3.5tons":{cf:1761.98, rend:5,   mant:0.9,   capufe:"A",  label:"3.5 Tons"},
+  largevan: {cf:1761.98, rend:8,   mant:0.9,   capufe:"A",  label:"Large Van"},
+};
+
+// ── CAPUFE 2026 (PDF oficial Tarifas Vigentes - completo) ──
+const CAPUFE = [
+  {id:1,   n:"CUERNAVACA-ACAPULCO",        A:670,  C2:1134,C3:1134,C4:1134,C5:1493,C6:1493,C7:1657,C8:1657,C9:1657},
+  {id:3,   n:"CORDOBA-VERACRUZ",           A:282,  C2:418, C3:418, C4:418, C5:566, C6:566, C7:628, C8:628, C9:628},
+  {id:4,   n:"LA TINAJA-COSOLEACAQUE",     A:560,  C2:732, C3:732, C4:732, C5:1104,C6:1104,C7:1243,C8:1243,C9:1243},
+  {id:5,   n:"LIBRAMIENTO NORESTE QRO",    A:65,   C2:112, C3:112, C4:112, C5:121, C6:121, C7:166, C8:166, C9:166},
+  {id:7,   n:"LIBRAMIENTO ORIENTE SALTILLO",A:53,  C2:84,  C3:84,  C4:84,  C5:84,  C6:84,  C7:84,  C8:84,  C9:84},
+  {id:8,   n:"LA CARBONERA-PUERTO MEXICO", A:82,   C2:196, C3:196, C4:196, C5:306, C6:306, C7:380, C8:380, C9:380},
+  {id:9,   n:"LIBRAMIENTO PONIENTE TAMPICO",A:39,  C2:70,  C3:70,  C4:70,  C5:127, C6:127, C7:155, C8:155, C9:155},
+  {id:11,  n:"CHAMPOTON-CAMPECHE",         A:99,   C2:161, C3:161, C4:161, C5:277, C6:277, C7:335, C8:335, C9:335},
+  {id:12,  n:"CHAMAPA-LECHERIA",           A:69,   C2:119, C3:119, C4:119, C5:183, C6:183, C7:228, C8:228, C9:228},
+  {id:13,  n:"ESTACION DON-NOGALES",       A:542,  C2:934, C3:934, C4:934, C5:1404,C6:1404,C7:1649,C8:1649,C9:1649},
+  {id:14,  n:"GOMEZ PALACIO-CORRALITOS",   A:344,  C2:444, C3:444, C4:444, C5:731, C6:731, C7:820, C8:820, C9:820},
+  {id:15,  n:"TORREON-SALTILLO",           A:276,  C2:427, C3:427, C4:427, C5:602, C6:602, C7:683, C8:683, C9:683},
+  {id:16,  n:"AGUA DULCE-CARDENAS",        A:106,  C2:176, C3:176, C4:176, C5:287, C6:287, C7:358, C8:358, C9:358},
+  {id:17,  n:"MEXICO-CUERNAVACA",          A:156,  C2:299, C3:299, C4:299, C5:512, C6:512, C7:748, C8:748, C9:748},
+  {id:18,  n:"PUENTE IXTLA-IGUALA",        A:112,  C2:237, C3:237, C4:237, C5:435, C6:435, C7:596, C8:596, C9:596},
+  {id:20,  n:"ZACAPALCO-RANCHO VIEJO",     A:46,   C2:95,  C3:95,  C4:95,  C5:144, C6:144, C7:204, C8:204, C9:204},
+  {id:21,  n:"TIHUATLAN-GUTIERREZ ZAMORA", A:60,   C2:107, C3:107, C4:107, C5:182, C6:182, C7:241, C8:241, C9:241},
+  {id:22,  n:"LAS CHOAPAS-OCOZOCOAUTLA",   A:317,  C2:503, C3:503, C4:503, C5:792, C6:792, C7:1085,C8:1085,C9:1085},
+  {id:23,  n:"MEXICO-QUERETARO",           A:226,  C2:497, C3:497, C4:999, C5:999, C6:1446,C7:1446,C8:1446,C9:1446},
+  {id:241, n:"QUERETARO-CELAYA",           A:107,  C2:216, C3:216, C4:425, C5:425, C6:596, C7:596, C8:596, C9:596},
+  {id:242, n:"CELAYA-IRAPUATO",            A:106,  C2:231, C3:231, C4:426, C5:426, C6:626, C7:626, C8:626, C9:626},
+  {id:243, n:"QUERETARO-IRAPUATO",         A:213,  C2:447, C3:447, C4:851, C5:851, C6:1222,C7:1222,C8:1222,C9:1222},
+  {id:25,  n:"MEXICO-PUEBLA",              A:226,  C2:464, C3:464, C4:949, C5:949, C6:1309,C7:1309,C8:1309,C9:1309},
+  {id:26,  n:"PUEBLA-ACATZINGO",           A:94,   C2:187, C3:187, C4:360, C5:360, C6:480, C7:480, C8:480, C9:480},
+  {id:27,  n:"ACATZINGO-CD MENDOZA",       A:178,  C2:386, C3:386, C4:745, C5:745, C6:1085,C7:1085,C8:1085,C9:1085},
+  {id:28,  n:"CIUDAD MENDOZA-CORDOBA",     A:43,   C2:93,  C3:93,  C4:180, C5:180, C6:241, C7:241, C8:241, C9:241},
+  {id:29,  n:"TEHUACAN-OAXACA",            A:313,  C2:697, C3:697, C4:852, C5:852, C6:1277,C7:1277,C8:1277,C9:1277},
+  {id:30,  n:"TIJUANA-ENSENADA",           A:152,  C2:329, C3:329, C4:399, C5:399, C6:464, C7:464, C8:464, C9:464},
+  {id:31,  n:"RANCHO VIEJO-TAXCO",         A:19,   C2:37,  C3:37,  C4:62,  C5:62,  C6:77,  C7:77,  C8:77,  C9:77},
+  {id:32,  n:"LA RUMOROSA-TECATE",         A:108,  C2:202, C3:202, C4:362, C5:362, C6:522, C7:522, C8:522, C9:522},
+  {id:34,  n:"SALINA CRUZ-LA VENTOSA",     A:149,  C2:293, C3:293, C4:424, C5:424, C6:539, C7:539, C8:539, C9:539},
+  {id:35,  n:"DURANGO-MAZATLAN",           A:820,  C2:1702,C3:1702,C4:2505,C5:2505,C6:3431,C7:3431,C8:3431,C9:3431},
+  {id:36,  n:"LAGOS-SAN LUIS POTOSI",      A:146,  C2:299, C3:299, C4:299, C5:442, C6:442, C7:617, C8:617, C9:617},
+  {id:39,  n:"LIB PONIENTE ACAPULCO",      A:58,   C2:97,  C3:97,  C4:97,  C5:126, C6:126, C7:141, C8:141, C9:141},
+  {id:40,  n:"LIBRAMIENTO VILLAHERMOSA",   A:77,   C2:197, C3:197, C4:197, C5:230, C6:230, C7:230, C8:230, C9:230},
+  {id:41,  n:"LIB ORIENTE CHIHUAHUA",      A:91,   C2:162, C3:162, C4:162, C5:270, C6:270, C7:329, C8:329, C9:329},
+  {id:42,  n:"OAXACA-PUERTO ESCONDIDO",    A:490,  C2:980, C3:980, C4:980, C5:1468,C6:1468,C7:2204,C8:2204,C9:2204},
+  {id:43,  n:"CIUDAD VALLES-TAMUIN",       A:128,  C2:242, C3:242, C4:242, C5:375, C6:375, C7:457, C8:457, C9:457},
+  {id:"pn1",n:"PUENTE EL ZACATAL",         A:114,  C2:251, C3:251, C4:251, C5:407, C6:407, C7:506, C8:506, C9:506},
+  {id:"pi-mty1",n:"PUENTE CADEREYTA (Monterrey)",A:15,C2:28,C3:28,C4:28,C5:37,C6:37,C7:37,C8:37,C9:37},
+];
+
+const RUTA_MAP = [
+  {k:["cdmx","cuernavaca"],              ids:[17]},
+  {k:["cdmx","acapulco"],                ids:[17,1]},
+  {k:["cdmx","chilpancingo"],            ids:[17,1]},
+  {k:["cdmx","iguala"],                  ids:[17,18]},
+  {k:["cdmx","taxco"],                   ids:[17,18,31]},
+  {k:["cdmx","puebla"],                  ids:[25]},
+  {k:["cdmx","queretaro"],               ids:[23]},
+  {k:["cdmx","leon"],                    ids:[23,241,242]},
+  {k:["cdmx","irapuato"],                ids:[23,243]},
+  {k:["cdmx","celaya"],                  ids:[23,241]},
+  {k:["cdmx","guadalajara"],             ids:[23,243]},
+  {k:["cdmx","veracruz"],                ids:[25,27,3]},
+  {k:["cdmx","cordoba"],                 ids:[25,27]},
+  {k:["cdmx","oaxaca"],                  ids:[25,26,27,29]},
+  {k:["cdmx","puerto escondido"],        ids:[25,26,27,29,42]},
+  {k:["cdmx","mazatlan"],                ids:[23,243,35]},
+  {k:["cdmx","morelia"],                 ids:[23]},
+  {k:["cdmx","monterrey"],               ids:[23,5]},
+  {k:["cdmx","saltillo"],                ids:[23,5,7]},
+  {k:["cdmx","villahermosa"],            ids:[25,27,40]},
+  {k:["cdmx","tampico"],                 ids:[23,36,9]},
+  {k:["estado de mexico","queretaro"],   ids:[23]},
+  {k:["estado de mexico","leon"],        ids:[23,241,242]},
+  {k:["estado de mexico","irapuato"],    ids:[23,243]},
+  {k:["estado de mexico","guadalajara"], ids:[23,243]},
+  {k:["estado de mexico","puebla"],      ids:[25]},
+  {k:["estado de mexico","cuernavaca"],  ids:[17]},
+  {k:["estado de mexico","monterrey"],   ids:[23,5]},
+  {k:["estado de mexico","saltillo"],    ids:[23,5,7]},
+  {k:["toluca","monterrey"],             ids:[23,5]},
+  {k:["tlalnepantla","monterrey"],       ids:[23,5]},
+  {k:["queretaro","celaya"],             ids:[241]},
+  {k:["queretaro","irapuato"],           ids:[243]},
+  {k:["queretaro","leon"],               ids:[241,242]},
+  {k:["queretaro","monterrey"],          ids:[5]},
+  {k:["queretaro","saltillo"],           ids:[5,7]},
+  {k:["queretaro","san luis potosi"],    ids:[36]},
+  {k:["celaya","irapuato"],              ids:[242]},
+  {k:["leon","aguascalientes"],          ids:[36]},
+  {k:["guadalajara","aguascalientes"],   ids:[]},
+  {k:["puebla","oaxaca"],                ids:[26,27,29]},
+  {k:["puebla","veracruz"],              ids:[27,3]},
+  {k:["puebla","villahermosa"],          ids:[27,40]},
+  {k:["cordoba","veracruz"],             ids:[3]},
+  {k:["torreon","saltillo"],             ids:[15]},
+  {k:["torreon","monterrey"],            ids:[15,7]},
+  {k:["gomez palacio","torreon"],        ids:[14]},
+  {k:["durango","mazatlan"],             ids:[35]},
+  {k:["tijuana","ensenada"],             ids:[30]},
+  {k:["tijuana","tecate"],               ids:[32]},
+  {k:["mexicali","tecate"],              ids:[32]},
+  {k:["oaxaca","puerto escondido"],      ids:[42]},
+  {k:["ciudad valles","tamuin"],         ids:[43]},
+  {k:["ciudad del carmen","campeche"],   ids:["pn1",11]},
+  {k:["hermosillo","nogales"],           ids:[13]},
+  {k:["hermosillo","ciudad obregon"],    ids:[13]},
+  {k:["lagos de moreno","san luis potosi"],ids:[36]},
+  {k:["monterrey","saltillo"],           ids:[15,7]},
+  {k:["monterrey","cdmx"],               ids:[23,5]},
+  {k:["monterrey","reynosa"],            ids:[]},
+  {k:["monterrey","nuevo laredo"],       ids:[]},
+  {k:["villahermosa","coatzacoalcos"],   ids:[16]},
+  {k:["acapulco","puerto escondido"],    ids:[1,39]},
+  {k:["salina cruz","tehuantepec"],      ids:[34]},
+  {k:["chihuahua","ciudad juarez"],      ids:[41]},
+  {k:["villahermosa","cardenas"],        ids:[16,40]},
+];
+
+// ── Tabla de distancias (fallback offline) ──
+const DIST_TABLA = {
+  "acapulco|ciudad de mexico":400,"acapulco|cuernavaca":320,
+  "aguascalientes|ciudad de mexico":500,"aguascalientes|guadalajara":230,
+  "aguascalientes|leon":180,"aguascalientes|san luis potosi":210,
+  "campeche|ciudad de mexico":1250,"campeche|merida":190,"campeche|villahermosa":460,
+  "cancun|merida":320,"cancun|playa del carmen":68,
+  "celaya|ciudad de mexico":280,"celaya|guadalajara":390,
+  "celaya|irapuato":60,"celaya|leon":95,"celaya|queretaro":65,
+  "chihuahua|ciudad de mexico":1500,"chihuahua|ciudad juarez":370,
+  "chihuahua|durango":530,"chihuahua|monterrey":850,"chihuahua|torreon":600,
+  "chilpancingo|ciudad de mexico":290,
+  "ciudad de mexico|colima":620,"ciudad de mexico|cordoba":290,
+  "ciudad de mexico|culiacan":1550,"ciudad de mexico|durango":1100,
+  "ciudad de mexico|guadalajara":540,"ciudad de mexico|hermosillo":2000,
+  "ciudad de mexico|iguala":180,"ciudad de mexico|irapuato":350,
+  "ciudad de mexico|leon":390,"ciudad de mexico|manzanillo":780,
+  "ciudad de mexico|matamoros":1300,"ciudad de mexico|mazatlan":1200,
+  "ciudad de mexico|merida":1700,"ciudad de mexico|monterrey":940,
+  "ciudad de mexico|morelia":320,"ciudad de mexico|nuevo laredo":1200,
+  "ciudad de mexico|oaxaca":490,"ciudad de mexico|pachuca":95,
+  "ciudad de mexico|puebla":130,"ciudad de mexico|queretaro":220,
+  "ciudad de mexico|reynosa":1200,"ciudad de mexico|saltillo":950,
+  "ciudad de mexico|san luis potosi":430,"ciudad de mexico|tampico":500,
+  "ciudad de mexico|tijuana":2800,"ciudad de mexico|toluca":65,
+  "ciudad de mexico|torreon":1100,"ciudad de mexico|tuxtla gutierrez":1100,
+  "ciudad de mexico|veracruz":440,"ciudad de mexico|villahermosa":840,
+  "ciudad de mexico|xalapa":340,"ciudad de mexico|zacatecas":700,
+  "ciudad del carmen|merida":440,"ciudad del carmen|villahermosa":200,
+  "ciudad obregon|hermosillo":250,"ciudad obregon|mazatlan":680,
+  "coatzacoalcos|ciudad de mexico":820,"coatzacoalcos|villahermosa":220,
+  "colima|guadalajara":200,"colima|manzanillo":100,
+  "cordoba|veracruz":130,
+  "culiacan|guadalajara":810,"culiacan|mazatlan":220,"culiacan|monterrey":1300,
+  "cuernavaca|ciudad de mexico":85,"cuernavaca|puebla":200,
+  "durango|gomez palacio":60,"durango|mazatlan":320,
+  "durango|monterrey":750,"durango|torreon":110,"durango|zacatecas":300,
+  "ecatepec|ciudad de mexico":35,"ecatepec|queretaro":230,
+  "ensenada|tijuana":110,
+  "guadalajara|irapuato":260,"guadalajara|lazaro cardenas":580,
+  "guadalajara|leon":190,"guadalajara|manzanillo":350,
+  "guadalajara|mazatlan":650,"guadalajara|monterrey":830,
+  "guadalajara|morelia":220,"guadalajara|puerto vallarta":340,
+  "guadalajara|san luis potosi":370,"guadalajara|tepic":240,
+  "hermosillo|nogales":270,"hermosillo|monterrey":1600,
+  "iguala|ciudad de mexico":180,
+  "irapuato|leon":55,"irapuato|queretaro":130,"irapuato|salamanca":20,
+  "leon|morelia":250,"leon|queretaro":175,"leon|san luis potosi":200,
+  "matamoros|monterrey":320,"matamoros|reynosa":90,"matamoros|tampico":460,
+  "mazatlan|monterrey":1050,"mazatlan|tepic":280,
+  "merida|villahermosa":610,"merida|tuxtla gutierrez":900,
+  "monterrey|nuevo laredo":230,"monterrey|queretaro":700,
+  "monterrey|reynosa":220,"monterrey|saltillo":90,
+  "monterrey|san luis potosi":510,"monterrey|tampico":480,"monterrey|torreon":330,
+  "morelia|queretaro":170,"morelia|toluca":180,"morelia|zamora":130,
+  "naucalpan|ciudad de mexico":30,"naucalpan|queretaro":220,
+  "nogales|hermosillo":270,
+  "nuevo laredo|saltillo":310,
+  "oaxaca|puebla":360,"oaxaca|puerto escondido":270,
+  "oaxaca|tuxtla gutierrez":340,"oaxaca|veracruz":490,
+  "pachuca|ciudad de mexico":95,"pachuca|tula de allende":80,
+  "playa del carmen|tulum":65,
+  "puebla|veracruz":260,"puebla|tehuacan":200,
+  "queretaro|san juan del rio":50,
+  "saltillo|torreon":270,
+  "san luis potosi|tampico":320,"san luis potosi|zacatecas":180,
+  "tampico|veracruz":500,
+  "tijuana|ciudad de mexico":2800,
+  "tlalnepantla|ciudad de mexico":25,"tlalnepantla|guadalajara":555,
+  "tlalnepantla|leon":400,"tlalnepantla|puebla":150,"tlalnepantla|queretaro":215,
+  "toluca|ciudad de mexico":65,"toluca|morelia":180,"toluca|queretaro":200,
+  "torreon|zacatecas":320,
+  "tuxtla gutierrez|villahermosa":310,
+  "veracruz|xalapa":120,
+  "villahermosa|ciudad de mexico":840,
+  "cuautitlan izcalli|ciudad de mexico":40,"cuautitlan izcalli|queretaro":200,
+  "cuautitlan izcalli|guadalajara":560,"cuautitlan izcalli|puebla":155,
+  "cuautitlan izcalli|leon":400,
+};
+function norm(s) {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/ciudad de mexico|cdmx|df\b|distrito federal/,"cdmx")
+    .replace(/estado de m[eé]xico|edomex/,"estado de mexico")
+    .replace(/guadalajara|zapopan/,"guadalajara")
+    .replace(/santiago de quer[eé]taro|quer[eé]taro/,"queretaro")
+    .trim();
+}
+
+function normTabla(s) {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/ciudad de m[eé]xico|cdmx|df\b|distrito federal/,"ciudad de mexico")
+    .replace(/estado de m[eé]xico|edomex/,"estado de mexico")
+    .replace(/santiago de quer[eé]taro/,"queretaro")
+    .replace(/guadalajara|zapopan/,"guadalajara")
+    .trim();
+}
+
+function buscarDistanciaTabla(a, b) {
+  const na = normTabla(a), nb = normTabla(b);
+  const k1 = `${na}|${nb}`, k2 = `${nb}|${na}`;
+  if (DIST_TABLA[k1]) return DIST_TABLA[k1];
+  if (DIST_TABLA[k2]) return DIST_TABLA[k2];
+  for (const key of Object.keys(DIST_TABLA)) {
+    const [p0,p1] = key.split('|');
+    if ((na.includes(p0)||p0.includes(na)) && (nb.includes(p1)||p1.includes(nb))) return DIST_TABLA[key];
+    if ((na.includes(p1)||p1.includes(na)) && (nb.includes(p0)||p0.includes(nb))) return DIST_TABLA[key];
+  }
+  return null;
+}
+
+function buscarRutaCasetas(o, d) {
+  const on = norm(o), dn = norm(d);
+  for (const r of RUTA_MAP) {
+    const n0 = norm(r.k[0]), n1 = norm(r.k[1]);
+    if ((on.includes(n0)||n0.includes(on)) && (dn.includes(n1)||n1.includes(dn))) return r;
+    if ((on.includes(n1)||n1.includes(on)) && (dn.includes(n0)||n0.includes(dn))) return r;
+  }
+  return null;
+}
+
+function getCaseta(id, cat) {
+  const c = CAPUFE.find(x => x.id === id || x.id === String(id));
+  return c ? (c[cat] || 0) : 0;
+}
+const DIST_EST = {"cuautitlan|local":20,"cuautitlan|los cabos":4425,"cuautitlan|la paz":4250,"tijuana|tijuana":25,"tijuana|los cabos":1700,"tijuana|la paz":1500,"ramos arizpe|coahuila":20,"cuautitlan|mexicali":2820,"cuautitlan|guadalajara":560,"cuautitlan|tlaquepaque":575,"cuautitlan|guadalupe":880,"cuautitlan|monterrey":940,"cuautitlan|toluca":65,"cuautitlan|cancun":1780,"cuautitlan|merida":1700,"cuautitlan|puebla":155,"cuautitlan|ciudad juarez":1870,"cuautitlan|chihuahua":1500,"cuautitlan|ciudad victoria":590,"cuautitlan|ciudad del carmen":1015,"cuautitlan|chalco":70,"cuautitlan|coatzacoalcos":820,"cuautitlan|colima":620,"cuautitlan|cuernavaca":100,"cuautitlan|culiacan":1550,"cuautitlan|guanajuato":340,"cuautitlan|hermosillo":2000,"cuautitlan|irapuato":350,"cuautitlan|iztapalapa":50,"cuautitlan|jilotepec":60,"cuautitlan|leon":400,"cuautitlan|oaxaca":490,"cuautitlan|pachuca":95,"cuautitlan|piedras negras":1315,"cuautitlan|san miguel de allende":275,"cuautitlan|silao":355,"cuautitlan|tampico":500,"cuautitlan|tehuacan":300,"cuautitlan|tepeji":40,"cuautitlan|torreon":1100,"cuautitlan|tultitlan":5,"cuautitlan|veracruz":440,"cuautitlan|villahermosa":840,"cuautitlan|xalapa":340,"cuautitlan|saltillo":950,"cuautitlan|ramos arizpe":930,"cuautitlan|queretaro":200,"cuautitlan|tijuana":2800,"queretaro|mexicali":2610,"queretaro|guadalajara":400,"queretaro|tlaquepaque":395,"queretaro|guadalupe":735,"queretaro|monterrey":700,"queretaro|toluca":215,"queretaro|cancun":1830,"queretaro|merida":1455,"queretaro|puebla":375,"queretaro|ciudad juarez":1785,"queretaro|chihuahua":1380,"queretaro|ciudad victoria":485,"queretaro|ciudad del carmen":1200,"queretaro|chalco":280,"queretaro|coatzacoalcos":885,"queretaro|colima":495,"queretaro|cuernavaca":290,"queretaro|culiacan":1115,"queretaro|guanajuato":135,"queretaro|hermosillo":1850,"queretaro|irapuato":130,"queretaro|iztapalapa":255,"queretaro|jilotepec":150,"queretaro|leon":175,"queretaro|oaxaca":715,"queretaro|pachuca":235,"queretaro|piedras negras":1170,"queretaro|san miguel de allende":65,"queretaro|silao":150,"queretaro|tampico":415,"queretaro|tehuacan":510,"queretaro|tepeji":175,"queretaro|torreon":820,"queretaro|tultitlan":215,"queretaro|veracruz":615,"queretaro|villahermosa":1085,"queretaro|xalapa":495,"queretaro|saltillo":705,"queretaro|ramos arizpe":720,"queretaro|tijuana":2750,"ramos arizpe|mexicali":2100,"ramos arizpe|guadalajara":775,"ramos arizpe|tlaquepaque":775,"ramos arizpe|guadalupe":95,"ramos arizpe|monterrey":90,"ramos arizpe|toluca":920,"ramos arizpe|cancun":1975,"ramos arizpe|merida":1640,"ramos arizpe|puebla":1010,"ramos arizpe|ciudad juarez":1125,"ramos arizpe|chihuahua":795,"ramos arizpe|ciudad victoria":350,"ramos arizpe|ciudad del carmen":1575,"ramos arizpe|chalco":950,"ramos arizpe|coatzacoalcos":1380,"ramos arizpe|colima":985,"ramos arizpe|cuernavaca":985,"ramos arizpe|culiacan":850,"ramos arizpe|guanajuato":655,"ramos arizpe|hermosillo":1385,"ramos arizpe|irapuato":705,"ramos arizpe|iztapalapa":930,"ramos arizpe|jilotepec":830,"ramos arizpe|leon":645,"ramos arizpe|oaxaca":1350,"ramos arizpe|pachuca":835,"ramos arizpe|piedras negras":460,"ramos arizpe|san miguel de allende":670,"ramos arizpe|silao":670,"ramos arizpe|tampico":630,"ramos arizpe|tehuacan":1130,"ramos arizpe|tepeji":845,"ramos arizpe|torreon":320,"ramos arizpe|tultitlan":885,"ramos arizpe|veracruz":1125,"ramos arizpe|villahermosa":1530,"ramos arizpe|xalapa":1020,"ramos arizpe|saltillo":20,"ramos arizpe|tijuana":2265,"tijuana|mexicali":180,"tijuana|guadalajara":2455,"tijuana|tlaquepaque":2465,"tijuana|guadalupe":2335,"tijuana|monterrey":2325,"tijuana|toluca":2955,"tijuana|cancun":4205,"tijuana|merida":3895,"tijuana|puebla":3120,"tijuana|ciudad juarez":1305,"tijuana|chihuahua":1475,"tijuana|ciudad victoria":2605,"tijuana|ciudad del carmen":3835,"tijuana|chalco":3030,"tijuana|coatzacoalcos":3600,"tijuana|colima":2580,"tijuana|cuernavaca":3030,"tijuana|culiacan":1655,"tijuana|guanajuato":2620,"tijuana|hermosillo":905,"tijuana|irapuato":2645,"tijuana|iztapalapa":3005,"tijuana|jilotepec":2900,"tijuana|leon":2570,"tijuana|oaxaca":3465,"tijuana|pachuca":2965,"tijuana|piedras negras":2125,"tijuana|san miguel de allende":2685,"tijuana|silao":2615,"tijuana|tampico":2870,"tijuana|tehuacan":3260,"tijuana|tepeji":2925,"tijuana|torreon":1995,"tijuana|tultitlan":2965,"tijuana|veracruz":3325,"tijuana|villahermosa":3770,"tijuana|xalapa":3210,"tijuana|saltillo":2270};
+const SCT = {"cuautitlan|cancun":[1658,5329,8584,11315,2545],"cuautitlan|ciudad del carmen":[973,2938,4899,6605,1674],"cuautitlan|ciudad juarez":[1749,3574,5919,8712,1748],"cuautitlan|ciudad victoria":[682,1001,1658,2455,478],"cuautitlan|chalco":[72,108,155,224,65],"cuautitlan|chihuahua":[1397,2877,4697,6824,1447],"cuautitlan|coatzacoalcos":[655,2474,4140,5641,1434],"cuautitlan|colima":[694,3174,4920,6356,1687],"cuautitlan|cuernavaca":[118,299,512,748,156],"cuautitlan|culiacan":[1188,5705,8601,11038,3207],"cuautitlan|guadalajara":[505,2540,3876,4964,1260],"cuautitlan|guadalupe":[857,1058,1850,2643,575],"cuautitlan|guanajuato":[324,944,1850,2668,439],"cuautitlan|irapuato":[280,944,1850,2668,439],"cuautitlan|iztapalapa":[57,58,74,97,39],"cuautitlan|jilotepec":[67,257,517,743,113],"cuautitlan|la paz":[4179,8389,12618,16195,4683],"cuautitlan|leon":[347,944,1850,2668,439],"cuautitlan|los cabos":[4333,8389,12618,16195,4683],"cuautitlan|merida":[1345,3438,5661,7425,1870],"cuautitlan|mexicali":[2548,7389,11106,14281,4203],"cuautitlan|monterrey":[857,1058,1850,2643,575],"cuautitlan|oaxaca":[522,1765,2685,4057,820],"cuautitlan|pachuca":[93,150,303,458,72],"cuautitlan|piedras negras":[1225,1058,1850,2643,575],"cuautitlan|puebla":[184,881,1473,2300,413],"cuautitlan|queretaro":[176,497,999,1446,226],"cuautitlan|san miguel de allende":[230,609,1120,1612,291],"cuautitlan|silao":[313,944,1850,2668,439],"cuautitlan|tampico":[494,1313,2356,3264,493],"cuautitlan|tehuacan":[305,1204,2003,3046,565],"cuautitlan|tepeji":[37,257,517,743,113],"cuautitlan|tlaquepaque":[505,2540,3876,4964,1260],"cuautitlan|toluca":[91,410,660,967,188],"cuautitlan|veracruz":[460,1965,3324,4734,1010],"cuautitlan|villahermosa":[804,2687,4492,6099,1560],"cuautitlan|xalapa":[376,1423,2320,3637,788],"tijuana|la paz":[1477,329,399,464,152],"tijuana|hermosillo":[868,1341,2079,2631,695],"tijuana|los cabos":[1631,329,399,464,152],"queretaro|puebla":[329,1345,2232,3251,666],"queretaro|guadalajara":[353,1142,1915,2541,592],"queretaro|jilotepec":[128,275,563,813,130],"queretaro|monterrey":[690,449,730,1031,284],"queretaro|tepeji":[139,240,482,703,113],"queretaro|tultitlan":[176,497,999,1446,226],"queretaro|villahermosa":[950,3151,5251,7050,1813],"ramos arizpe|coahuila":[12,0,0,0,0],"ramos arizpe|monterrey":[58,0,0,0,0],"ramos arizpe|piedras negras":[426,0,0,0,0],"ramos arizpe|tampico":[633,39,64,75,18],"ramos arizpe|torreon":[303,604,861,1029,353]};
+const SCT_NOTA = {"cuautitlan|guadalupe":"Guadalupe tomado como Guadalupe, N.L. (área Monterrey).","ramos arizpe|coahuila":"Destino Coahuila tomado como Saltillo.","cuautitlan|los cabos":"Los Cabos tomado como Cabo San Lucas.","tijuana|los cabos":"Los Cabos tomado como Cabo San Lucas.","queretaro|tultitlan":"Tultitlán tomado como zona Lechería."};
+const SCT_CAT = {C3:1,C5:2,C9:3,A:4};
+
+// ── Lógica del lote ──
+const TOL = 30;
+const BONO = {trailer:1.00, thorton:0.50, rabon:0.50};
+const PARCIAL = /monterrey|saltillo|guadalajara/;
+const $ = id => document.getElementById(id);
+const money = n => '$' + Number(n).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:0});
+const r2 = n => Math.round(n*100)/100;
+const clean = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+
+function unidadKey(s){
+  const n = clean(s);
+  if (!n) return null;
+  if (/^1\.?5\b/.test(n)) return 'largevan';
+  if (/trailer|tracto|full|53/.test(n)) return 'trailer';
+  if (/thorton|torton|tortón/.test(n)) return 'thorton';
+  if (/rabon/.test(n)) return 'rabon';
+  if (/jumbo/.test(n)) return 'jumbo';
+  if (/3\.?5/.test(n)) return '3.5tons';
+  if (/5\s*ton/.test(n)) return '5tons';
+  if (/large|van/.test(n)) return 'largevan';
+  return null;
+}
+function alias(s){
+  let n = clean(s).replace(/\./g,' ').replace(/\s+/g,' ').trim();
+  n = n.replace(/^cd /,'ciudad ').replace(/^kn /,'');
+  if (/^cuautitlan/.test(n)) return 'cuautitlan';
+  if (/^tepeji/.test(n)) return 'tepeji';
+  if (/bugal|^la paz/.test(n)) return 'la paz';
+  if (/^tepeji/.test(n)) return 'tepeji';
+  if (/^cancun/.test(n)) return 'cancun';
+  if (/^tultitlan/.test(n)) return 'tultitlan';
+  if (/^ciudad victoria/.test(n)) return 'ciudad victoria';
+  if (/^ciudad del carmen|^carmen$/.test(n)) return 'ciudad del carmen';
+  if (/^(ciudad de mexico|cdmx|iztapalapa)$/.test(n)) return n === 'iztapalapa' ? n : 'ciudad de mexico';
+  return n;
+}
+const ZONA_CDMX = ['cuautitlan','tultitlan','chalco','iztapalapa','tepeji'];
+function distancia(o,d){
+  if (!clean(o) || !clean(d)) return null;
+  const km = buscarDistanciaTabla(o,d);
+  if (km) return {km, fuente:'Tabla'};
+  const a = alias(o), b = alias(d);
+  const e = DIST_EST[a+'|'+b] || DIST_EST[b+'|'+a];
+  return e ? {km:e, fuente:'Estimado'} : null;
+}
+function rutaCasetas(o,d){
+  if (!clean(o) || !clean(d)) return null;
+  const r = buscarRutaCasetas(o,d);
+  if (r) return r;
+  const a = alias(o), b = alias(d);
+  if (ZONA_CDMX.includes(a) || ZONA_CDMX.includes(b)) {
+    const r2 = buscarRutaCasetas(ZONA_CDMX.includes(a) ? 'CDMX' : o, ZONA_CDMX.includes(b) ? 'CDMX' : d);
+    if (r2) return Object.assign({}, r2, {zona:true});
+  }
+  return null;
+}
+function num(v){ if (v === '' || v == null) return null; const x = Number(String(v).replace(/[$,\s]/g,'')); return isFinite(x) ? x : null; }
+
+function sctRuta(o,d){
+  const a = alias(o), b = alias(d);
+  const k1 = a+'|'+b, k2 = b+'|'+a;
+  const v = SCT[k1] || SCT[k2];
+  return v ? {v, nota: SCT_NOTA[k1] || SCT_NOTA[k2] || ''} : null;
+}
+function procesar(c, cfg){
+  const p = PARAMS[unidadKey(c.unidad)];
+  const out = {ok:false, nivel:'bad', estado:'', nota:'', unidad:p?p.label:''};
+  if (!clean(c.origen) || !clean(c.destino)) { out.estado = 'Falta origen o destino'; return out; }
+  if (!p) { out.estado = 'Unidad no reconocida'; out.nota = 'Usa TR-53/Tráiler, Thorton, Rabón, 5 Tons, Jumbo Van, 3.5 o Large Van.'; return out; }
+  const key = unidadKey(c.unidad);
+  const dias = (num(c.dias) > 0) ? num(c.dias) : cfg.dias;
+  let kmBase = num(c.km) > 0 ? num(c.km) : null, fuente = kmBase ? 'Archivo' : '';
+  if (!kmBase) { const dd = distancia(c.origen, c.destino); if (dd && dd.fuente === 'Tabla') { kmBase = dd.km; fuente = 'Tabla'; } else { const s = sctRuta(c.origen, c.destino); if (s) { kmBase = s.v[0]; fuente = 'SCT'; } else if (dd) { kmBase = dd.km; fuente = dd.fuente; } } }
+  Object.assign(out, {dias});
+  if (!kmBase) { out.estado = 'Falta km'; out.nota = 'Ruta fuera de la tabla. Captura la columna Km.'; return out; }
+
+  let casetasIda, casNota = '', nivel = 'ok', estado = 'Completo', rutaZona = false;
+  const cas = num(c.casetas);
+  if (cas !== null && cas >= 0) { casetasIda = cas; casNota = 'Casetas del archivo'; }
+  else if (alias(c.origen) === alias(c.destino) || alias(c.destino) === 'local') { casetasIda = 0; casNota = 'Ruta local, sin casetas.'; }
+  else if (sctRuta(c.origen, c.destino)) { const s = sctRuta(c.origen, c.destino); casetasIda = s.v[SCT_CAT[p.capufe] || 4]; casNota = 'Casetas SCT.' + (s.nota ? ' ' + s.nota : ''); if (s.nota) { nivel = 'warn'; estado = 'Revisar destino'; } }
+  else {
+    const ruta = rutaCasetas(c.origen, c.destino);
+    if (!ruta || !ruta.ids.length) { casetasIda = 0; nivel = 'warn'; estado = 'Revisar casetas'; casNota = 'Sin datos de caseta para esta ruta. Se calculó con $0.'; }
+    else {
+      rutaZona = !!ruta.zona;
+      casetasIda = ruta.ids.reduce((s,id)=> s + getCaseta(id, p.capufe), 0);
+      if (PARCIAL.test(clean(c.origen)+' '+clean(c.destino))) { nivel = 'warn'; estado = 'Casetas incompletas'; casNota = 'Solo incluye algunos tramos CAPUFE.'; }
+    }
+  }
+  if (fuente === 'Estimado') { if (nivel === 'ok') { nivel = 'warn'; estado = 'Km estimado'; } casNota = (casNota ? casNota + ' ' : '') + 'Km estimado, verifica.'; }
+  if (nivel !== 'bad' && casetasIda > 0 && rutaZona) { if (nivel === 'ok') { nivel = 'warn'; estado = 'Casetas aproximadas'; } casNota = (casNota ? casNota + ' ' : '') + 'Casetas calculadas desde CDMX.'; }
+  const kmS = kmBase + TOL, kmR = kmBase*2 + TOL, casR = casetasIda*2;
+  const bono = BONO[key] || 0, cf = p.cf*dias, pr = cfg.diesel, m = 1 - cfg.margen/100;
+  const det = km => ({comb:(km/p.rend)*pr, mant:km*p.mant, bono:km*bono});
+  const costo = km => cf + (km/p.rend)*pr + km*p.mant + km*bono;
+  const costoS = costo(kmS) + casetasIda, costoR = costo(kmR) + casR;
+  return Object.assign(out, {ok:true, nivel, estado, nota:casNota, dias, fuente, kmBase, kmS, kmR, casetasIda, casR,
+    costoS, costoR, tarifaS: costoS/m, tarifaR: costoR/m, cf, rend:p.rend, mantKm:p.mant, bonoKm:bono, pr, m, detS:det(kmS), detR:det(kmR), cfBase:p.cf});
+}
+
+// ── Estado y lectura de archivo ──
+const EJEMPLO = [
+  {Origen:'CDMX',Destino:'Querétaro',Unidad:'Tráiler','Días':1},
+  {Origen:'CDMX',Destino:'Puebla',Unidad:'Rabón','Días':1},
+  {Origen:'Querétaro',Destino:'León',Unidad:'Thorton','Días':2},
+  {Origen:'CDMX',Destino:'Monterrey',Unidad:'Tráiler','Días':3},
+  {Origen:'Guadalajara',Destino:'Aguascalientes',Unidad:'Large Van','Días':1},
+  {Origen:'Zacatecas',Destino:'Tampico',Unidad:'5 Tons','Días':2},
+  {Origen:'CDMX',Destino:'Toluca',Unidad:'Camioneta','Días':1},
+];
+const state = {rows:[], example:true, nombre:'ejemplo'};
+
+function mapear(obj){
+  const c = {origen:'',destino:'',unidad:'',dias:'',km:'',casetas:''};
+  for (const k of Object.keys(obj)) {
+    const h = clean(k);
+    if (/^origen/.test(h)) c.origen = obj[k];
+    else if (/^destino/.test(h)) c.destino = obj[k];
+    else if (/unidad|tipo|vehiculo|equipo/.test(h)) c.unidad = obj[k];
+    else if (/^dias|^dia$/.test(h)) c.dias = obj[k];
+    else if (/caseta/.test(h)) c.casetas = obj[k];
+    else if (/^km|kilomet/.test(h)) c.km = obj[k];
+  }
+  return c;
+}
+function cargar(objs, nombre, esEjemplo){
+  state.rows = objs.map(o => ({orig:o, c:mapear(o)}));
+  state.example = esEjemplo; state.nombre = nombre;
+  render();
+}
+function cfg(){
+  const d = parseFloat($('diesel').value), m = parseFloat($('margen').value), di = parseFloat($('dias').value);
+  return {diesel: d > 0 ? d : 22.41, margen: (m > 0 && m < 90) ? m : 20, dias: di > 0 ? di : 1};
+}
+
+function td(txt, cls){ const e = document.createElement('td'); if (cls) e.className = cls; e.textContent = txt; return e; }
+function render(){
+  const k = cfg(), tb = $('tb'); tb.textContent = '';
+  let ok = 0, rev = 0, mal = 0;
+  state.rows.forEach((r,i) => {
+    r.res = procesar(r.c, k);
+    const x = r.res;
+    if (!x.ok) mal++; else if (x.nivel === 'warn') rev++; else ok++;
+    const tr = document.createElement('tr'); if (!x.ok) tr.className = 'bad';
+    tr.append(td(i+1,'n'), td(r.c.origen), td(r.c.destino), td(x.unidad || r.c.unidad || '—'), td(x.ok ? x.dias : '—','n'),
+      td(x.ok ? x.kmS.toLocaleString('es-MX') : '—','n'), td(x.ok ? money(x.casetasIda) : '—','n'), td(x.ok ? money(x.tarifaS) : '—','n tarifa'),
+      td(x.ok ? x.kmR.toLocaleString('es-MX') : '—','n'), td(x.ok ? money(x.casR) : '—','n'), td(x.ok ? money(x.tarifaR) : '—','n tarifa'));
+    const e = document.createElement('td'), chip = document.createElement('span');
+    chip.className = 'chip ' + (x.ok ? x.nivel : 'bad'); chip.textContent = x.estado;
+    e.append(chip);
+    if (x.nota) { const n = document.createElement('span'); n.className = 'note'; n.textContent = x.nota; e.append(n); }
+    tr.append(e); tb.append(tr);
+  });
+  const st = $('stats'); st.textContent = '';
+  [[state.rows.length,'rutas'],[ok,'completas'],[rev,'por revisar'],[mal,'sin tarifa']].forEach(([v,l]) => {
+    const s = document.createElement('div'); const b = document.createElement('b'); b.textContent = v;
+    const sp = document.createElement('span'); sp.textContent = l; s.append(b, sp); st.append(s);
+  });
+  $('tag-ej').hidden = !state.example;
+  $('b-desc').disabled = !state.rows.length || !(ok + rev);
+}
+
+function leer(file){
+  const msg = $('msg'); msg.className = 'msg'; msg.textContent = 'Leyendo archivo…';
+  const fr = new FileReader();
+  fr.onerror = () => { msg.className = 'msg err'; msg.textContent = 'No se pudo leer el archivo.'; };
+  fr.onload = () => {
+    try {
+      const wb = XLSX.read(fr.result, {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const objs = XLSX.utils.sheet_to_json(ws, {defval:''}).filter(o => Object.values(o).some(v => String(v).trim() !== ''));
+      if (!objs.length) throw new Error('vacío');
+      const h = Object.keys(objs[0]).map(clean);
+      if (!h.some(x => /^origen/.test(x)) || !h.some(x => /^destino/.test(x))) {
+        msg.className = 'msg err'; msg.textContent = 'No encontré las columnas Origen y Destino en la primera fila. Descarga la plantilla para ver el formato.'; return;
+      }
+      cargar(objs, file.name, false);
+      $('drop-t').textContent = file.name;
+      msg.className = 'msg okk'; msg.textContent = objs.length + ' rutas leídas de la primera hoja.';
+    } catch(e) { msg.className = 'msg err'; msg.textContent = 'El archivo no se pudo abrir. Revisa que sea .xlsx, .xls o .csv con encabezados en la primera fila.'; }
+  };
+  fr.readAsArrayBuffer(file);
+}
+
+async function guardar(filename, wb){
+  const msg = $('msg');
+  const dl = await claude.use('downloads');
+  if (!dl) { msg.className = 'msg err'; msg.textContent = 'La descarga no está disponible en esta vista. Abre la página desde Claude.'; return; }
+  try {
+    const buf = XLSX.write(wb, {type:'array', bookType:'xlsx'});
+    await dl.save({filename, data: buf});
+    msg.className = 'msg okk'; msg.textContent = 'Archivo guardado: ' + filename;
+  } catch(e) {
+    if (e && e.code === 'declined') { msg.className = 'msg'; msg.textContent = 'Descarga cancelada.'; }
+    else { msg.className = 'msg err'; msg.textContent = 'No se pudo guardar el archivo.'; }
+  }
+}
+
+function descargar(){
+  const k = cfg();
+  const data = state.rows.map(r => {
+    const x = r.res, o = Object.assign({}, r.orig);
+    Object.assign(o, {
+      'Unidad reconocida': x.unidad, 'Días aplicados': x.dias ?? '',
+      'Km base': x.ok ? x.kmBase : '', 'Km sencillo (+30)': x.ok ? x.kmS : '', 'Km redondo (×2+30)': x.ok ? x.kmR : '',
+      'Casetas ida': x.ok ? r2(x.casetasIda) : '', 'Casetas redondo': x.ok ? r2(x.casR) : '',
+      'Costo sencillo': x.ok ? r2(x.costoS) : '', 'Tarifa sencillo': x.ok ? r2(x.tarifaS) : '',
+      'Costo redondo': x.ok ? r2(x.costoR) : '', 'Tarifa redondo': x.ok ? r2(x.tarifaR) : '',
+      'Fuente km': x.fuente || '', 'Estado': x.estado, 'Nota': x.nota
+    });
+    return o;
+  });
+  const ws = XLSX.utils.json_to_sheet(data);
+  ws['!cols'] = Object.keys(data[0]).map(h => ({wch: Math.max(12, Math.min(28, h.length + 2))}));
+  const par = XLSX.utils.aoa_to_sheet([
+    ['Parámetro','Valor'],['Diesel sin IVA ($/L)',k.diesel],['Margen de utilidad (%)',k.margen],['Días por ruta (default)',k.dias],
+    ['Tolerancia km',TOL],['Bono por km','Tráiler $1.00 · Thorton y Rabón $0.50'],['Fecha', new Date().toLocaleDateString('es-MX')]
+  ]);
+  par['!cols'] = [{wch:28},{wch:36}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Tarifas'); XLSX.utils.book_append_sheet(wb, par, 'Parámetros');
+  const base = state.example ? 'ejemplo' : state.nombre.replace(/\.[^.]+$/, '');
+  guardar(base + '_con_tarifas.xlsx', wb);
+}
+function plantilla(){
+  const ws = XLSX.utils.json_to_sheet([
+    {Origen:'CDMX',Destino:'Querétaro',Unidad:'Tráiler','Días':1,Km:'','Casetas ida':''},
+    {Origen:'CDMX',Destino:'Puebla',Unidad:'Rabón','Días':1,Km:'','Casetas ida':''}]);
+  ws['!cols'] = [{wch:18},{wch:18},{wch:14},{wch:8},{wch:8},{wch:12}];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Rutas');
+  guardar('plantilla_tarifador_SLE.xlsx', wb);
+}
+
+$('archivo').addEventListener('change', e => { if (e.target.files[0]) leer(e.target.files[0]); });
+const drop = $('drop');
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) leer(f); });
+['diesel','margen','dias'].forEach(id => $(id).addEventListener('input', render));
+$('b-desc').addEventListener('click', descargar);
+$('b-plantilla').addEventListener('click', plantilla);
+$('b-ejemplo').addEventListener('click', () => { $('drop-t').textContent = 'Arrastra tu archivo aquí o haz clic para elegirlo'; $('archivo').value=''; $('msg').textContent=''; cargar(EJEMPLO,'ejemplo',true); });
+cargar(EJEMPLO, 'ejemplo', true);
+
+
+// ── Modo "Una ruta" ──
+const mostrarVista = una => {
+  $('vista-una').hidden = !una; $('vista-arch').hidden = una;
+  $('res-una').hidden = !una; $('res-arch').hidden = una;
+  $('tab-una').setAttribute('aria-selected', una); $('tab-arch').setAttribute('aria-selected', !una);
+  try { sessionStorage.setItem('vista', una ? 'una' : 'arch'); } catch(e) {}
+  if (una) calcularUna();
+};
+function el(tag, cls, txt){ const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function tarjeta(titulo, km, tarifa, filas, total){
+  const c = el('div','rc'); c.append(el('h3',null,titulo), el('p','km',km), el('div','big',money(tarifa)));
+  const dl = el('dl','dl');
+  filas.forEach(([a,b]) => { dl.append(el('dt',null,a), el('dd',null,b)); });
+  dl.append(el('dt','tot','Costo total'), el('dd','tot',money(total)));
+  c.append(dl); return c;
+}
+function calcularUna(){
+  const out = $('res-una'); out.textContent = '';
+  const c = {origen:$('u-or').value, destino:$('u-de').value, unidad:$('u-un').value, dias:$('u-di').value, km:$('u-km').value, casetas:$('u-ca').value};
+  if (!clean(c.origen) || !clean(c.destino)) { out.append(el('div','alert okk','Escribe origen y destino para calcular la tarifa.')); return; }
+  const x = procesar(c, cfg());
+  if (!x.ok) { out.append(el('div','alert bad', x.estado + (x.nota ? '. ' + x.nota : ''))); return; }
+  if (x.nivel === 'warn') out.append(el('div','alert warn', x.estado + (x.nota ? ': ' + x.nota : '')));
+  else if (x.nota) out.append(el('div','alert okk', x.nota));
+  const fuente = {Tabla:'tabla interna', SCT:'SCT', Archivo:'capturado', Estimado:'estimado'}[x.fuente] || x.fuente;
+  const k = cfg(), cards = el('div','cards');
+  const filas = (km, d, cas) => [
+    ['Km base ida ('+fuente+')', x.kmBase.toLocaleString('es-MX')+' km'],
+    [x.dias+' día(s) × '+money(x.cfBase)+' (arrend. + operador)', money(x.cf)],
+    ['Diesel: '+km.toLocaleString('es-MX')+' km ÷ '+x.rend+' km/L × $'+k.diesel, money(d.comb)],
+    ['Mantenimiento: '+km.toLocaleString('es-MX')+' km × $'+x.mantKm, money(d.mant)],
+    ...(x.bonoKm ? [['Bono: '+km.toLocaleString('es-MX')+' km × $'+x.bonoKm.toFixed(2), money(d.bono)]] : []),
+    ['Casetas', money(cas)]
+  ];
+  cards.append(
+    tarjeta('Sencillo', x.kmS.toLocaleString('es-MX')+' km (km + '+TOL+')', x.tarifaS, filas(x.kmS, x.detS, x.casetasIda), x.costoS),
+    tarjeta('Redondo', x.kmR.toLocaleString('es-MX')+' km (km × 2 + '+TOL+')', x.tarifaR, filas(x.kmR, x.detR, x.casR), x.costoR));
+  out.append(cards);
+  out.append(el('p','foot','Tarifa = costo ÷ (1 − '+k.margen+'%). Utilidad sencillo: '+money(x.tarifaS - x.costoS)+' · redondo: '+money(x.tarifaR - x.costoR)+'.'));
+}
+(function initUna(){
+  const s = $('u-un'); Object.keys(PARAMS).forEach(k => { const o = document.createElement('option'); o.value = PARAMS[k].label; o.textContent = PARAMS[k].label; s.append(o); });
+  const nombres = new Set();
+  [DIST_TABLA, DIST_EST, SCT].forEach(t => Object.keys(t).forEach(k => k.split('|').forEach(n => nombres.add(n))));
+  const dl = $('ciudades'); [...nombres].sort().forEach(n => { const o = document.createElement('option'); o.value = n.replace(/\b\w/g, m => m.toUpperCase()); dl.append(o); });
+  $('u-or').value = 'Cuautitlan'; $('u-de').value = 'Monterrey'; $('u-un').value = 'Tráiler';
+  $('tab-una').addEventListener('click', () => mostrarVista(true));
+  $('tab-arch').addEventListener('click', () => mostrarVista(false));
+  $('u-go').addEventListener('click', calcularUna);
+  ['u-or','u-de','u-un','u-di','u-km','u-ca'].forEach(id => $(id).addEventListener('input', calcularUna));
+  ['diesel','margen','dias'].forEach(id => $(id).addEventListener('input', () => { if (!$('vista-una').hidden) calcularUna(); }));
+  let v = 'una'; try { v = sessionStorage.getItem('vista') || 'una'; } catch(e) {}
+  mostrarVista(v === 'una');
+})();
+</script>
+
+</body></html>
